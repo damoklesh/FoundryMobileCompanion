@@ -336,7 +336,16 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
     if (empty) empty.hidden = !normalized || rows.some((row) => !row.hidden);
   }
 
-  async onChatChanged({ isNew = false } = {}) {
+  async onChatChanged({ isNew = false, message = null } = {}) {
+    if (isNew && message && message.speaker?.actor === this.actorId) {
+      const messageUserId = message.user?.id ?? message.user ?? null;
+      const currentUserId = globalThis.game?.user?.id ?? null;
+      const belongsToCurrentUser = !messageUserId || !currentUserId || messageUserId === currentUserId;
+      const attackResult = belongsToCurrentUser
+        ? this.#adapters.chat?.attackRollResult?.(message)
+        : null;
+      if (attackResult) this.#rollResultOverlay.show(attackResult);
+    }
     if (this.#activeTab === "chat") {
       const stream = this.element?.querySelector?.(".mc-chat-stream");
       if (stream) {

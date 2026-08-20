@@ -92,7 +92,7 @@ Hooks.on("deleteActor", (actor) => {
   syncMobileMode({ notify: true });
 });
 
-Hooks.on("createChatMessage", () => mobileApp?.onChatChanged({ isNew: true }));
+Hooks.on("createChatMessage", (message) => mobileApp?.onChatChanged({ isNew: true, message }));
 Hooks.on("updateChatMessage", () => mobileApp?.onChatChanged({ isNew: false }));
 Hooks.on("deleteChatMessage", () => mobileApp?.onChatChanged({ isNew: false }));
 Hooks.on("createToken", () => mobileApp?.onTacticalMapChanged());

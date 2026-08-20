@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { FoundryChatAdapter } from "../scripts/adapters/foundry-chat-adapter.mjs";
+import {
+  extractPF1AttackSummary,
+  FoundryChatAdapter
+} from "../scripts/adapters/foundry-chat-adapter.mjs";
 import { PF1AttackAdapter } from "../scripts/adapters/pf1-attack-adapter.mjs";
 import { PF1InventoryAdapter } from "../scripts/adapters/pf1-inventory-adapter.mjs";
 import { PF1SkillAdapter } from "../scripts/adapters/pf1-skill-adapter.mjs";
@@ -183,6 +186,89 @@ test("FoundryChatAdapter respeta visible e isContentVisible y elimina HTML", () 
   assert.equal(rows[1].roll.breakdown, "14 +8 →");
   assert.equal(rows[2].content, "Primera línea\nSegunda línea");
   assert.equal(JSON.stringify(rows).includes("SECRET"), false);
+});
+
+test("FoundryChatAdapter compacta la card PF1 y extrae ataque, daño y D20 inline", () => {
+  const encodedRoll = (roll) => JSON.stringify(roll).replaceAll('"', "&quot;");
+  const attackRoll = encodedRoll({
+    formula: "1d20 + 10",
+    total: 29,
+    terms: [{ faces: 20, results: [{ result: 19, active: true }] }, { number: 10 }]
+  });
+  const damageRoll = encodedRoll({
+    formula: "1d8 + 4",
+    total: 12,
+    terms: [{ faces: 8, results: [{ result: 8, active: true }] }, { number: 4 }]
+  });
+  const message = {
+    id: "attack-card",
+    visible: true,
+    isContentVisible: true,
+    speaker: { actor: "actor-1", alias: "Arquero Zen" },
+    user: { id: "user-1" },
+    content: `<div class="pf1 item-card">
+      <header class="card-header"><h3>Ataque Arco Normal (Attack)</h3></header>
+      <div class="chat-attack"><h4>Attack #1</h4>
+        <a class="inline-roll inline-result" data-roll="${attackRoll}">29</a>
+        <h4>Damage</h4><a class="inline-roll inline-result" data-roll="${damageRoll}">12</a>
+        <p>Footnotes +1 bonus at ranges of up to 30 feet.</p>
+      </div>
+    </div>`
+  };
+
+  const summary = extractPF1AttackSummary(message);
+  assert.equal(summary.label, "Ataque Arco Normal (Attack)");
+  assert.deepEqual(summary.entries, [{
+    index: 1,
+    attackLabel: "Attack #1",
+    attackTotal: 29,
+    damageLabel: "Damage",
+    damageTotal: 12,
+    hasDamage: true,
+    rollResult: {
+      label: "Ataque Arco Normal (Attack)",
+      naturalRoll: 19,
+      modifier: 10,
+      total: 29
+    }
+  }]);
+
+  const adapter = new FoundryChatAdapter({ messages: [message] });
+  const row = adapter.listMessages()[0];
+  assert.equal(row.kind, "roll");
+  assert.equal(row.content, "", "las notas extensas de la card no invaden el chat móvil");
+  assert.equal(row.attack.entries[0].attackTotal, 29);
+  assert.equal(row.attack.entries[0].damageTotal, 12);
+  assert.deepEqual(adapter.attackRollResult(message), summary.rollResult);
+});
+
+test("FoundryChatAdapter prioriza system.rolls.attacks y resume Full Attack", () => {
+  const d20 = (naturalRoll, modifier) => ({
+    total: naturalRoll + modifier,
+    terms: [{ faces: 20, results: [{ result: naturalRoll, active: true }] }]
+  });
+  const message = {
+    visible: true,
+    isContentVisible: true,
+    content: "<div>Texto localizado que no necesita interpretar</div>",
+    system: {
+      action: { name: "Flurry of Bows" },
+      rolls: { attacks: [
+        { attack: d20(19, 10), damage: [{ total: 10 }, { total: 2 }] },
+        { attack: d20(14, 5), damage: [{ total: 9 }] }
+      ] }
+    }
+  };
+
+  const summary = extractPF1AttackSummary(message);
+  assert.equal(summary.label, "Flurry of Bows");
+  assert.deepEqual(summary.entries.map(({ attackTotal, damageTotal }) => ({ attackTotal, damageTotal })), [
+    { attackTotal: 29, damageTotal: 12 },
+    { attackTotal: 19, damageTotal: 9 }
+  ]);
+  assert.deepEqual(summary.rollResult, {
+    label: "Flurry of Bows", naturalRoll: 19, modifier: 10, total: 29
+  });
 });
 
 test("FavoriteStore persiste favoritos por Actor y dominio", async () => {

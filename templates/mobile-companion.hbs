@@ -304,6 +304,7 @@
                 {{#if flavor}}<small>{{flavor}}</small>{{/if}}
                 {{#if contentVisible}}
                   {{#if content}}<p>{{content}}</p>{{/if}}
+                  {{#if attack}}<div class="mc-chat-attack"><small class="mc-chat-attack-name">{{attack.label}}</small>{{#each attack.entries}}<div class="mc-chat-attack-row"><span><small>{{attackLabel}}</small><strong>{{attackTotal}}</strong></span>{{#if hasDamage}}<span><small>{{damageLabel}}</small><strong>{{damageTotal}}</strong></span>{{/if}}</div>{{/each}}</div>{{/if}}
                   {{#if roll}}<div class="mc-chat-roll"><i class="fa-solid fa-dice-d20"></i><span>{{roll.formula}}</span>{{#if roll.breakdown}}<small>{{roll.breakdown}}</small>{{/if}}<strong>{{roll.total}}</strong></div>{{/if}}
                 {{else}}<p class="mc-hidden-content"><i class="fa-solid fa-eye-slash"></i>{{localize "MOBILE_COMPANION.Chat.Hidden"}}</p>{{/if}}
               </article>

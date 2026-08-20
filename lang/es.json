@@ -16,6 +16,8 @@
     },
     "Attacks": { "Melee": "Cuerpo a cuerpo", "Ranged": "A distancia" },
     "Chat": {
+      "Attack": "Ataque",
+      "Damage": "Daño",
       "Hidden": "Contenido oculto por Foundry",
       "ReadOnly": "Chat en modo lectura; envía mensajes desde la interfaz de Foundry."
     },

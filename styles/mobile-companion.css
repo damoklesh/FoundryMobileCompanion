@@ -1496,6 +1496,55 @@ body.mobile-companion-mode :is(
   font-weight: 500;
 }
 
+.mc-chat-attack {
+  display: grid;
+  gap: 7px;
+  margin-top: 8px;
+}
+
+.mc-chat-attack-name {
+  overflow: hidden;
+  color: #c7ad76;
+  font-size: 0.7rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mc-chat-attack-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow: hidden;
+  border: 1px solid #805527;
+  background: rgba(9, 7, 5, 0.7);
+}
+
+.mc-chat-attack-row > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 7px 10px;
+}
+
+.mc-chat-attack-row > span + span {
+  border-left: 1px solid rgba(128, 85, 39, 0.65);
+}
+
+.mc-chat-attack-row small {
+  overflow: hidden;
+  color: #ad966c;
+  font-family: system-ui, sans-serif;
+  font-size: 0.66rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mc-chat-attack-row strong {
+  color: #efd08b;
+  font-size: 1.45rem;
+  font-weight: 500;
+}
+
 .mc-chat-readonly {
   margin: 0;
   padding: 8px 4px 2px;

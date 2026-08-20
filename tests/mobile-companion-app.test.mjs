@@ -219,6 +219,35 @@ test("solo incrementa el badge del chat al crear mensajes", async () => {
   assert.equal(context.tabs.find(({ id }) => id === "chat").badge, 1);
 });
 
+test("muestra RollResultOverlay al recibir la card de un ataque del usuario móvil", async () => {
+  const shown = [];
+  const attackResult = { label: "Shortbow Attack", naturalRoll: 19, modifier: 10, total: 29 };
+  const previousUser = game.user;
+  game.user = { id: "user-1" };
+  try {
+    const app = new MobileCompanionApp({
+      adapters: {
+        summary: adapterFixture(),
+        chat: { attackRollResult: () => attackResult, listMessages: () => [] }
+      },
+      rollResultOverlay: { show: (value) => shown.push(value), destroy: () => {} }
+    });
+
+    await app.onChatChanged({
+      isNew: true,
+      message: { user: { id: "user-1" }, speaker: { actor: "actor-1" } }
+    });
+    await app.onChatChanged({
+      isNew: true,
+      message: { user: { id: "user-1" }, speaker: { actor: "another-actor" } }
+    });
+
+    assert.deepEqual(shown, [attackResult]);
+  } finally {
+    game.user = previousUser;
+  }
+});
+
 test("descansar usa el adaptador PF1 y expone estado busy", async () => {
   let finishRest;
   const adapter = adapterFixture();

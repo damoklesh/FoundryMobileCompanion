@@ -25,9 +25,10 @@ Módulo mini-POC para usar Pathfinder 1e desde un teléfono sin crear un cliente
 - Botón **Lanzar** explícito en cada conjuro disponible, con bloqueo visual mientras PF1 resuelve la acción.
 - Ataques cuerpo a cuerpo y a distancia descubiertos desde `item.system.actions`; cada fila conserva los `itemId`/`actionId` reales y abre el diálogo nativo de PF1 mediante `ItemPF.use({ actionId, chatMessage: true, skipDialog: false })`.
 - Inventario físico, carga, moneda, contenedores y uso explícito de consumibles; una fila normal nunca cambia el estado equipado.
-- Chat reciente de solo lectura, con filtros y protección de `visible` e `isContentVisible`.
+- Chat reciente de solo lectura, con filtros y protección de `visible` e `isContentVisible`; las cards de ataque PF1 se reducen a filas legibles de ataque/daño usando primero `message.system.rolls.attacks` y, por compatibilidad, sus rolls inline.
 - Favoritos por usuario y Actor para habilidades, conjuros y ataques.
 - `ActionFeedbackOverlay` para acciones que no producen una única tirada d20 extraíble.
+- Los ataques del personaje móvil reutilizan `RollResultOverlay`: el d20 natural, modificador y total se extraen de la card oficial creada por PF1, sin reconstruir la tirada.
 - Descanso completo con confirmación mediante `ActorPF.performRest({ verbose: true })`.
 - Tirada de iniciativa desde Principal mediante `ActorPF.rollInitiative({ createCombatants: true, skipDialog: true })`; PF1 conserva la creación del combatiente, el tracker y el ChatMessage.
 - Constructor de tiradas libres con d4, d6, d8, d10, d12, d20 y d100, cantidades y modificador. Evalúa con `Roll` y publica con `Roll.toMessage()`.

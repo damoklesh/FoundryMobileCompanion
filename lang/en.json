@@ -6,7 +6,7 @@
       "RemoveFavorite": "Remove from favorites", "Rest": "Rest", "Roll": "Roll", "Use": "Use"
     },
     "Attacks": { "Melee": "Melee", "Ranged": "Ranged" },
-    "Chat": { "Hidden": "Content hidden by Foundry", "ReadOnly": "Read-only chat; send messages from the Foundry interface." },
+    "Chat": { "Attack": "Attack", "Damage": "Damage", "Hidden": "Content hidden by Foundry", "ReadOnly": "Read-only chat; send messages from the Foundry interface." },
     "Dice": {
       "Add": "Add", "Empty": "Select at least one die", "Eyebrow": "Free roll",
       "Formula": "Formula", "Remove": "Remove", "Title": "Custom roll"

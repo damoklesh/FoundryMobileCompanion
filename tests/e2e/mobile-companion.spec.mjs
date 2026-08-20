@@ -131,6 +131,12 @@ test.describe("recorridos críticos de Mobile Companion", () => {
     await expect(page.getByRole("status")).toHaveCount(0);
     await dialog.getByRole("button", { name: "Single Attack" }).click();
     await expect(dialog).toBeHidden();
+    const attackOverlay = page.getByRole("status");
+    await expect(attackOverlay.locator(".roll-result-overlay__label")).toHaveText("Shortbow");
+    await expect(attackOverlay.locator(".roll-result-overlay__natural-value")).toHaveText("19");
+    await expect(attackOverlay.locator(".roll-result-overlay__modifier-value")).toHaveText("+10");
+    await expect(attackOverlay.locator(".roll-result-overlay__total-value")).toHaveText("29");
+    await expect(attackOverlay).toBeHidden({ timeout: 1000 });
 
     const attackAlignment = await page.locator(".mc-attack-row:visible").first().evaluate((row) => {
       const rowRect = row.getBoundingClientRect();
@@ -160,9 +166,18 @@ test.describe("recorridos críticos de Mobile Companion", () => {
     await expect(page.getByText(/SECRET/)).toHaveCount(0);
 
     await page.getByRole("button", { name: "Tiradas" }).click();
-    const compactRoll = page.locator(".mc-chat-message.is-roll");
+    const compactRoll = page.locator('[data-message-id="m2"]');
     await expect(compactRoll).toContainText("15 +12 →");
     expect((await compactRoll.boundingBox()).height).toBeLessThan(115);
+
+    const attackCard = page.locator('[data-message-id="m6"]');
+    await expect(attackCard).toContainText("Ataque Arco Normal (Attack)");
+    await expect(attackCard).toContainText("Ataque #1");
+    await expect(attackCard).toContainText("29");
+    await expect(attackCard).toContainText("Daño");
+    await expect(attackCard).toContainText("12");
+    await expect(attackCard).not.toContainText("Footnotes");
+    expect((await attackCard.boundingBox()).height).toBeLessThan(150);
   });
 
   test("RollResultOverlay flota sin desplazar la ficha y desaparece automáticamente", async ({ page }) => {

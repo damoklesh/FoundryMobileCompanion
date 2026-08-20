@@ -55,7 +55,11 @@ const messages = [
   { id: "m2", alias: "Rabirus", time: "20:42", kind: "roll", flavor: "Prueba de Percepción", formula: "1d20 + 12", naturalRoll: 15, modifier: 12, total: 27 },
   { id: "m3", alias: "GM", time: "20:43", kind: "ooc", content: "La sesión termina a las 23:00." },
   { id: "m4", alias: "GM → Darius", time: "20:44", kind: "whisper", content: "Oyes pasos detrás del muro." },
-  { id: "m5", alias: "GM", time: "20:45", kind: "whisper", hidden: true }
+  { id: "m5", alias: "GM", time: "20:45", kind: "whisper", hidden: true },
+  { id: "m6", alias: "Arquero Zen", time: "20:46", kind: "roll", attack: {
+    label: "Ataque Arco Normal (Attack)",
+    entries: [{ attackLabel: "Ataque #1", attackTotal: 29, damageLabel: "Daño", damageTotal: 12, hasDamage: true }]
+  } }
 ];
 
 const state = {
@@ -212,7 +216,12 @@ function inventoryView() {
 }
 
 function chatView() {
-  const rows = messages.map((message) => `<article class="mc-chat-message is-${message.kind}" data-chat-kind="${message.kind}" data-message-id="${message.id}"><header><span>${escape(message.alias)}</span><time>${message.time}</time></header>${message.flavor ? `<small>${escape(message.flavor)}</small>` : ""}${message.hidden ? '<p class="mc-hidden-content"><i class="fa-solid fa-eye-slash"></i>Contenido oculto por Foundry</p>' : message.content ? `<p>${escape(message.content)}</p>` : ""}${message.total ? `<div class="mc-chat-roll"><i class="fa-solid fa-dice-d20"></i><span>${message.formula}</span>${Number.isFinite(message.naturalRoll) ? `<small>${message.naturalRoll} ${message.modifier >= 0 ? "+" : ""}${message.modifier} →</small>` : ""}<strong>${message.total}</strong></div>` : ""}</article>`).join("");
+  const rows = messages.map((message) => {
+    const attack = message.attack
+      ? `<div class="mc-chat-attack"><small class="mc-chat-attack-name">${escape(message.attack.label)}</small>${message.attack.entries.map((entry) => `<div class="mc-chat-attack-row"><span><small>${escape(entry.attackLabel)}</small><strong>${entry.attackTotal}</strong></span>${entry.hasDamage ? `<span><small>${escape(entry.damageLabel)}</small><strong>${entry.damageTotal}</strong></span>` : ""}</div>`).join("")}</div>`
+      : "";
+    return `<article class="mc-chat-message is-${message.kind}" data-chat-kind="${message.kind}" data-message-id="${message.id}"><header><span>${escape(message.alias)}</span><time>${message.time}</time></header>${message.flavor ? `<small>${escape(message.flavor)}</small>` : ""}${message.hidden ? '<p class="mc-hidden-content"><i class="fa-solid fa-eye-slash"></i>Contenido oculto por Foundry</p>' : message.content ? `<p>${escape(message.content)}</p>` : ""}${attack}${message.total ? `<div class="mc-chat-roll"><i class="fa-solid fa-dice-d20"></i><span>${message.formula}</span>${Number.isFinite(message.naturalRoll) ? `<small>${message.naturalRoll} ${message.modifier >= 0 ? "+" : ""}${message.modifier} →</small>` : ""}<strong>${message.total}</strong></div>` : ""}</article>`;
+  }).join("");
   return `${header("Chat")}<section class="mc-list-view mc-chat-view" data-view="chat">${filters("chat", [["all","Todo"],["roll","Tiradas"],["ooc","Fuera de personaje"],["whisper","Susurros"]])}<div class="mc-chat-stream" aria-live="polite">${rows}</div><p class="mc-chat-readonly"><i class="fa-solid fa-lock"></i>Chat en modo lectura; envía mensajes desde Foundry.</p></section>`;
 }
 
@@ -274,9 +283,16 @@ shell.addEventListener("click", (event) => {
   if (target.dataset.previewFilter) { state.filters[target.dataset.previewFilter] = target.dataset.filter; render(); return; }
   if (target.dataset.previewBook) { state.spellbook = target.dataset.previewBook; render(); return; }
   if (target.dataset.previewAttack) { state.attackDialog = target.dataset.previewAttack; render(); return; }
-  if ("previewAttackClose" in target.dataset || target.dataset.previewAttackExecute) {
+  if ("previewAttackClose" in target.dataset) {
     state.attackDialog = null;
     render();
+    return;
+  }
+  if (target.dataset.previewAttackExecute) {
+    const attack = attacks.find(({ id }) => id === state.attackDialog);
+    state.attackDialog = null;
+    render();
+    if (attack) rollOverlay.show({ label: attack.name, naturalRoll: 19, modifier: 10, total: 29 });
     return;
   }
   if (target.dataset.previewFavorite) {
