@@ -105,3 +105,54 @@ test("valida el contrato neutral de RollResult", () => {
     /RollResult/
   );
 });
+
+test("formatea modificadores negativos y cero sin lógica específica de salvaciones", () => {
+  const document = fakeDocument();
+  const overlay = new RollResultOverlay({ document });
+
+  overlay.show({ label: "Longsword Attack", naturalRoll: 15, modifier: -2, total: 13 });
+  assert.equal(findByClass(document.body, "roll-result-overlay__modifier-value").textContent, "-2");
+
+  overlay.show({ label: "Generic Roll", naturalRoll: 10, modifier: 0, total: 10 });
+  assert.equal(findByClass(document.body, "roll-result-overlay__modifier-value").textContent, "+0");
+  overlay.destroy();
+});
+
+test("expone un anuncio accesible y permite personalizar las etiquetas", () => {
+  const document = fakeDocument();
+  const overlay = new RollResultOverlay({
+    document,
+    labels: { naturalRoll: "Natural", modifier: "Bonus", total: "Result" }
+  });
+
+  overlay.show({ label: "Perception", naturalRoll: 17, modifier: 12, total: 29 });
+  const layer = document.body.children[0];
+
+  assert.equal(layer.attributes.get("aria-live"), "polite");
+  assert.equal(layer.attributes.get("aria-atomic"), "true");
+  assert.equal(findByClass(document.body, "roll-result-overlay__natural").textContent, "Natural17");
+  assert.equal(findByClass(document.body, "roll-result-overlay__modifier").textContent, "Bonus+12");
+  assert.equal(findByClass(document.body, "roll-result-overlay__total").textContent, "Result29");
+  overlay.destroy();
+});
+
+test("hide inicia la salida y elimina el overlay", async () => {
+  const document = fakeDocument();
+  const overlay = new RollResultOverlay({ document, duration: 1000, exitDuration: 5 });
+
+  overlay.show({ label: "Initiative", naturalRoll: 12, modifier: 4, total: 16 });
+  overlay.hide();
+
+  assert.equal(document.body.children[0].classList.contains("is-leaving"), true);
+  await new Promise((resolve) => setTimeout(resolve, 15));
+  assert.equal(document.body.children.length, 0);
+});
+
+test("falla de forma explícita si no existe un documento donde renderizar", () => {
+  const overlay = new RollResultOverlay({ document: null });
+
+  assert.throws(
+    () => overlay.show({ label: "Fortitude", naturalRoll: 14, modifier: 11, total: 25 }),
+    /documento/
+  );
+});

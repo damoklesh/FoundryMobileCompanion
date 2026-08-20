@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Mobile Companion - Preview</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <link rel="stylesheet" href="../node_modules/@fortawesome/fontawesome-free/css/all.min.css">
   <link rel="stylesheet" href="../styles/mobile-companion.css">
   <style>
     * { box-sizing: border-box; }
@@ -20,40 +20,40 @@
         <button class="mc-exit" type="button" aria-label="Salir"><i class="fa-solid fa-display"></i></button>
 
         <main class="mc-content">
-          <header class="mc-hero">
+          <header class="mc-hero" aria-labelledby="preview-character-name">
             <img class="mc-hero-backdrop" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 500'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop stop-color='%23806a4d'/%3E%3Cstop offset='1' stop-color='%2317110d'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='500' height='500' fill='url(%23g)'/%3E%3Ccircle cx='250' cy='185' r='85' fill='%2332261f'/%3E%3Cpath d='M80 500c20-145 92-220 170-220s150 75 170 220' fill='%23251c18'/%3E%3Cpath d='M135 420l115-115 115 115' fill='none' stroke='%23957a4e' stroke-width='18'/%3E%3C/svg%3E">
             <div class="mc-portrait-frame">
               <img class="mc-portrait" alt="Thorgar Ironwolf" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 500'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop stop-color='%23806a4d'/%3E%3Cstop offset='1' stop-color='%2317110d'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='500' height='500' fill='url(%23g)'/%3E%3Ccircle cx='250' cy='185' r='85' fill='%2332261f'/%3E%3Cpath d='M80 500c20-145 92-220 170-220s150 75 170 220' fill='%23251c18'/%3E%3Cpath d='M135 420l115-115 115 115' fill='none' stroke='%23957a4e' stroke-width='18'/%3E%3C/svg%3E">
               <span class="mc-portrait-crest"><i class="fa-solid fa-shield-halved"></i></span>
             </div>
             <div class="mc-nameplate">
-              <h1>Thorgar Ironwolf</h1>
+              <h1 id="preview-character-name">Thorgar Ironwolf</h1>
               <p><span></span>Humano · Guerrero 8<span></span></p>
             </div>
           </header>
 
-          <section class="mc-vitals">
+          <section class="mc-vitals" aria-label="Defensa y vida">
             <article class="mc-stat mc-ac">
               <h2>CA</h2><strong>21</strong><i class="fa-solid fa-shield-halved"></i>
             </article>
             <article class="mc-stat mc-health">
               <h2>Vida</h2><p><strong>34</strong><span>/ 42</span></p>
-              <div class="mc-health-bar"><span style="width:81%"></span></div>
+              <div class="mc-health-bar" role="progressbar" aria-valuemin="0" aria-valuemax="42" aria-valuenow="34"><span style="width:81%"></span></div>
             </article>
           </section>
 
-          <section class="mc-saves">
-            <div class="mc-section-title"><span></span><h2>Salvaciones</h2><span></span></div>
+          <section class="mc-saves" aria-labelledby="preview-saves-heading">
+            <div class="mc-section-title"><span></span><h2 id="preview-saves-heading">Salvaciones</h2><span></span></div>
             <div class="mc-save-grid">
-              <button data-preview-roll data-label="Fortaleza" data-modifier="8"><span class="mc-save-label">Fortaleza</span><strong>+8</strong><small><i class="fa-solid fa-shield"></i></small></button>
-              <button data-preview-roll data-label="Reflejos" data-modifier="5"><span class="mc-save-label">Reflejos</span><strong>+5</strong><small><i class="fa-solid fa-feather-pointed"></i></small></button>
-              <button data-preview-roll data-label="Voluntad" data-modifier="10"><span class="mc-save-label">Voluntad</span><strong>+10</strong><small><i class="fa-solid fa-brain"></i></small></button>
+              <button data-preview-roll data-label="Fortaleza" data-modifier="8" aria-label="Tirar Fortaleza +8"><span class="mc-save-label">Fortaleza</span><strong>+8</strong><small><i class="fa-solid fa-shield"></i></small></button>
+              <button data-preview-roll data-label="Reflejos" data-modifier="5" aria-label="Tirar Reflejos +5"><span class="mc-save-label">Reflejos</span><strong>+5</strong><small><i class="fa-solid fa-feather-pointed"></i></small></button>
+              <button data-preview-roll data-label="Voluntad" data-modifier="10" aria-label="Tirar Voluntad +10"><span class="mc-save-label">Voluntad</span><strong>+10</strong><small><i class="fa-solid fa-brain"></i></small></button>
             </div>
           </section>
         </main>
 
-        <nav class="mc-tabs">
-          <button class="is-active"><i class="fa-solid fa-shield-halved"></i><span>Principal</span></button>
+        <nav class="mc-tabs" aria-label="Navegación">
+          <button class="is-active" aria-current="page"><i class="fa-solid fa-shield-halved"></i><span>Principal</span></button>
           <button disabled><i class="fa-solid fa-khanda"></i><span>Ataques</span></button>
           <button disabled><i class="fa-solid fa-box-open"></i><span>Inventario</span></button>
           <button disabled><i class="fa-solid fa-brain"></i><span>Habilidades</span></button>
@@ -66,13 +66,23 @@
   <script type="module">
     import { RollResultOverlay } from "../scripts/roll-result-overlay.mjs";
 
+    const params = new URLSearchParams(window.location.search);
+    const configuredRoll = Number(params.get("naturalRoll"));
+    const configuredDuration = Number(params.get("duration"));
+    const duration = Number.isFinite(configuredDuration) && configuredDuration > 0
+      ? configuredDuration
+      : 1800;
+
     const overlay = new RollResultOverlay({
+      duration,
       labels: { naturalRoll: "D20", modifier: "Modificador", total: "Total" }
     });
 
     document.querySelectorAll("[data-preview-roll]").forEach((button) => {
       button.addEventListener("click", () => {
-        const naturalRoll = Math.floor(Math.random() * 20) + 1;
+        const naturalRoll = Number.isInteger(configuredRoll) && configuredRoll >= 1 && configuredRoll <= 20
+          ? configuredRoll
+          : Math.floor(Math.random() * 20) + 1;
         const modifier = Number(button.dataset.modifier);
         overlay.show({
           label: button.dataset.label,

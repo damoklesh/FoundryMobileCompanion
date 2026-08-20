@@ -129,7 +129,36 @@ El módulo no almacena datos propios del personaje, por lo que actualizar sus ar
 npm run check
 ```
 
-La validación comprueba el manifiesto y sus recursos. Las pruebas unitarias cubren el adaptador PF1, ownership, tiradas y contratos básicos de navegación/sincronización.
+La validación comprueba el manifiesto, ejecuta los unitarios y después los recorridos críticos y comparaciones visuales con Playwright.
+
+Comandos disponibles:
+
+```powershell
+# Unitarios y contratos de código, sin navegador
+npm run test:unit
+
+# Recorridos críticos en Chromium móvil portrait y landscape
+npm run test:e2e
+
+# Suite completa: manifiesto, unitarios y Playwright
+npm run check
+
+# Regenerar las capturas únicamente tras revisar un cambio visual intencionado
+npm run test:e2e:update
+
+# Abrir el informe HTML de la última ejecución
+npm run test:e2e:report
+```
+
+Playwright inicia automáticamente el servidor local de `dev/preview.html`. El preview acepta `naturalRoll` y `duration` como parámetros de prueba, por ejemplo:
+
+```text
+http://127.0.0.1:4173/dev/preview.html?naturalRoll=14&duration=5000
+```
+
+Las capturas de referencia versionadas cubren la pantalla principal y el overlay de Fortaleza en `390 × 844` y `844 × 390`. Las pruebas funcionales cubren las tres salvaciones, valores del resultado, desaparición automática, tiradas consecutivas, centrado, z-index, ausencia de bloqueo y ausencia de desplazamientos del layout.
+
+Estas pruebas aíslan la UI y la frontera PF1, pero no sustituyen una comprobación final dentro de un mundo real: la creación efectiva del `ChatMessage` debe validarse con Foundry v13 y PF1 v11.11 antes de publicar una versión.
 
 ## Prueba funcional recomendada
 

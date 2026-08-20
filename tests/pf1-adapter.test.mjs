@@ -131,6 +131,34 @@ test("rechaza resultados que no contienen el D20RollPF de PF1", () => {
   );
 });
 
+test("rechaza cada campo numérico ausente o no evaluado", () => {
+  const adapter = new PF1Adapter(actorFixture());
+  const invalidRolls = [
+    { d20: {}, bonus: 11, total: 25 },
+    { d20: { total: 14 }, total: 25 },
+    { d20: { total: 14 }, bonus: 11 }
+  ];
+
+  for (const roll of invalidRolls) {
+    assert.throws(() => adapter.extractRollResult({ rolls: [roll] }, "fort"), /D20RollPF/);
+  }
+});
+
+test("localiza la etiqueta en el adaptador sin trasladar PF1 al overlay", () => {
+  const previousGame = globalThis.game;
+  globalThis.game = { i18n: { localize: (key) => `localized:${key}` } };
+
+  try {
+    const result = new PF1Adapter(actorFixture()).extractRollResult(
+      { rolls: [{ d20: { total: 14 }, bonus: 11, total: 25 }] },
+      "fort"
+    );
+    assert.equal(result.label, "localized:MOBILE_COMPANION.Saves.Fortitude");
+  } finally {
+    globalThis.game = previousGame;
+  }
+});
+
 test("rechaza ids de salvación y actores sin ownership", async () => {
   const adapter = new PF1Adapter(actorFixture());
   await assert.rejects(() => adapter.rollSave("perception"), RangeError);

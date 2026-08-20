@@ -90,3 +90,51 @@ test("muestra en el overlay el RollResult devuelto por el adaptador", async () =
   assert.deepEqual(shown, [result]);
   assert.equal(target.disabled, false);
 });
+
+test("mantiene el botón desactivado hasta que termina la tirada", async () => {
+  let finishRoll;
+  const adapter = adapterFixture();
+  adapter.rollSave = () => new Promise((resolve) => {
+    finishRoll = resolve;
+  });
+  const rollResultOverlay = { show: () => {}, destroy: () => {} };
+  const app = new MobileCompanionApp({ adapter, rollResultOverlay });
+  const target = { dataset: { saveId: "will" }, disabled: false };
+
+  const pendingAction = MobileCompanionApp.DEFAULT_OPTIONS.actions.rollSave.call(app, {}, target);
+  assert.equal(target.disabled, true);
+
+  finishRoll({ label: "Will", naturalRoll: 12, modifier: 10, total: 22 });
+  await pendingAction;
+  assert.equal(target.disabled, false);
+});
+
+test("no muestra un overlay cuando PF1 cancela la tirada", async () => {
+  let showCalls = 0;
+  const adapter = adapterFixture();
+  adapter.rollSave = async () => null;
+  const rollResultOverlay = {
+    show: () => { showCalls += 1; },
+    destroy: () => {}
+  };
+  const app = new MobileCompanionApp({ adapter, rollResultOverlay });
+  const target = { dataset: { saveId: "ref" }, disabled: false };
+
+  await MobileCompanionApp.DEFAULT_OPTIONS.actions.rollSave.call(app, {}, target);
+
+  assert.equal(showCalls, 0);
+  assert.equal(target.disabled, false);
+});
+
+test("destruye cualquier overlay activo al cerrar la aplicación", () => {
+  let destroyed = false;
+  const rollResultOverlay = {
+    show: () => {},
+    destroy: () => { destroyed = true; }
+  };
+  const app = new MobileCompanionApp({ adapter: adapterFixture(), rollResultOverlay });
+
+  app._onClose({});
+
+  assert.equal(destroyed, true);
+});

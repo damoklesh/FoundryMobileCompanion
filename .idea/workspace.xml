@@ -4,12 +4,15 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="b0b0f512-383d-4441-84d5-8869962596f4" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/.idea/.gitignore" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/misc.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/modules.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/vcs.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/mobileCompanion.iml" afterDir="false" />
+    <list default="true" id="b0b0f512-383d-4441-84d5-8869962596f4" name="Changes" comment="Added rolling">
+      <change beforePath="$PROJECT_DIR$/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/dev/preview.html" beforeDir="false" afterPath="$PROJECT_DIR$/dev/preview.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/package.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/styles/mobile-companion.css" beforeDir="false" afterPath="$PROJECT_DIR$/styles/mobile-companion.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/mobile-companion-app.test.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/tests/mobile-companion-app.test.mjs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/pf1-adapter.test.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/tests/pf1-adapter.test.mjs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/roll-result-overlay.test.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/tests/roll-result-overlay.test.mjs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -28,23 +31,23 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="2.0172369887216606" />
-      <entry key="MS500" value="6.397468724056706" />
-      <entry key="S2" value="16.01667759500068" />
-      <entry key="S5" value="26.95345980172232" />
-      <entry key="S10" value="44.516632095620366" />
-      <entry key="S30" value="95.68655066160633" />
-      <entry key="S60" value="128.525243185553" />
-      <entry key="M2" value="154.5416051648266" />
-      <entry key="M5" value="178.9202132861613" />
-      <entry key="M10" value="190.17609346122634" />
-      <entry key="M15" value="194.45672046565025" />
-      <entry key="M30" value="199.0525816726616" />
-      <entry key="H1" value="201.47990494442968" />
-      <entry key="H2" value="202.7280348722279" />
-      <entry key="H4" value="203.36099685190052" />
-      <entry key="D1" value="203.89307640452262" />
-      <entry key="W1" value="203.98471479316225" />
+      <entry key="MS100" value="1.597306690702373" />
+      <entry key="MS500" value="5.713071070088293" />
+      <entry key="S2" value="15.563387760805265" />
+      <entry key="S5" value="30.962299998408422" />
+      <entry key="S10" value="51.034057947046044" />
+      <entry key="S30" value="88.0890088381987" />
+      <entry key="S60" value="114.00418361821696" />
+      <entry key="M2" value="140.1946498022981" />
+      <entry key="M5" value="169.72350251095395" />
+      <entry key="M10" value="206.15123304969518" />
+      <entry key="M15" value="237.75265385615282" />
+      <entry key="M30" value="295.49363525356017" />
+      <entry key="H1" value="341.134945479939" />
+      <entry key="H2" value="370.0412922727248" />
+      <entry key="H4" value="386.33530837197213" />
+      <entry key="D1" value="400.95575563857415" />
+      <entry key="W1" value="403.56258863485994" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -66,51 +69,51 @@
       <entry key="W1" value="0.0" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="1.9549229794195122" />
-      <entry key="MS500" value="6.352115835049567" />
-      <entry key="S2" value="15.986363746270854" />
-      <entry key="S5" value="26.9331141921996" />
-      <entry key="S10" value="44.49998799359564" />
-      <entry key="S30" value="95.67460105550764" />
-      <entry key="S60" value="128.51719395664628" />
-      <entry key="M2" value="154.5367579176476" />
-      <entry key="M5" value="178.91796669014641" />
-      <entry key="M10" value="190.17489926592853" />
-      <entry key="M15" value="194.4559063740358" />
-      <entry key="M30" value="199.0521649885392" />
-      <entry key="H1" value="201.47969405784835" />
-      <entry key="H2" value="202.72792877483587" />
-      <entry key="H4" value="203.36094363735987" />
-      <entry key="D1" value="203.89306751219812" />
-      <entry key="W1" value="203.98471352225835" />
+      <entry key="MS100" value="1.5460349526044446" />
+      <entry key="MS500" value="5.679405058871731" />
+      <entry key="S2" value="15.540207184964219" />
+      <entry key="S5" value="30.942898313467527" />
+      <entry key="S10" value="51.017555399587536" />
+      <entry key="S30" value="88.07924384435736" />
+      <entry key="S60" value="113.99774483533568" />
+      <entry key="M2" value="140.19062439210418" />
+      <entry key="M5" value="169.72146885317716" />
+      <entry key="M10" value="206.14983580243148" />
+      <entry key="M15" value="237.75148701934137" />
+      <entry key="M30" value="295.4928351714388" />
+      <entry key="H1" value="341.134459992773" />
+      <entry key="H2" value="370.04102255294777" />
+      <entry key="H4" value="386.33516592369074" />
+      <entry key="D1" value="400.9557307638442" />
+      <entry key="W1" value="403.56258505248" />
     </decayedShown>
   </component>
-  <component name="ProjectColorInfo"><![CDATA[{
-  "associatedIndex": 4,
-  "fromUser": false
-}]]></component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 4,
+  &quot;fromUser&quot;: false
+}</component>
   <component name="ProjectId" id="3IBB3sS3n12ycGliiCKNsiaBq0M" />
   <component name="ProjectViewState">
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "RunOnceActivity.MCP Project settings loaded": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
-    "codeWithMe.voiceChat.enabledByDefault": "false",
-    "git-widget-placeholder": "master",
-    "kotlin-language-version-configured": "true",
-    "node.js.detected.package.eslint": "true",
-    "node.js.detected.package.tslint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_package_manager_path": "npm"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.MCP Project settings loaded&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;master&quot;,
+    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;
   }
-}]]></component>
+}</component>
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
@@ -126,9 +129,31 @@
       <option name="presentableId" value="Default" />
       <updated>1787227888281</updated>
     </task>
+    <task id="LOCAL-00001" summary="First Working version">
+      <option name="closed" value="true" />
+      <created>1787232758056</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1787232758056</updated>
+    </task>
+    <task id="LOCAL-00002" summary="Added rolling">
+      <option name="closed" value="true" />
+      <created>1787233270005</created>
+      <option name="number" value="00002" />
+      <option name="presentableId" value="LOCAL-00002" />
+      <option name="project" value="LOCAL" />
+      <updated>1787233270005</updated>
+    </task>
+    <option name="localTasksCounter" value="3" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="First Working version" />
+    <MESSAGE value="Added rolling" />
+    <option name="LAST_COMMIT_MESSAGE" value="Added rolling" />
   </component>
 </project>
