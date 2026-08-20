@@ -307,3 +307,33 @@ test("el constructor de dados se reinicia al abrir y entrega solo estado efímer
   context = await app._prepareContext({});
   assert.equal(context.diceBuilder.dice.find(({ sides }) => sides === 4).count, 0);
 });
+
+test("un tap de ataque entrega itemId/actionId y no convierte el resultado PF1 en feedback", async () => {
+  const calls = [];
+  const feedback = [];
+  const app = new MobileCompanionApp({
+    adapters: {
+      summary: adapterFixture(),
+      attacks: {
+        useAttack: async (attack) => {
+          calls.push(attack);
+          return { opaquePF1Result: true };
+        }
+      }
+    },
+    actionFeedbackOverlay: { show: (value) => feedback.push(value), destroy: () => {} }
+  });
+  const target = {
+    disabled: false,
+    dataset: { itemId: "5arn1Lkc7xcGN1rT", actionId: "v3teurqmkaib0rai" }
+  };
+
+  await MobileCompanionApp.DEFAULT_OPTIONS.actions.useAttack.call(app, {}, target);
+
+  assert.deepEqual(calls, [{
+    itemId: "5arn1Lkc7xcGN1rT",
+    actionId: "v3teurqmkaib0rai"
+  }]);
+  assert.equal(feedback.length, 0, "la acción principal no muestra una card descriptiva");
+  assert.equal(target.disabled, false);
+});

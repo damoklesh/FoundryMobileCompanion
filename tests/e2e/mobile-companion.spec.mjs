@@ -99,13 +99,23 @@ test.describe("recorridos críticos de Mobile Companion", () => {
     await expect(page.getByRole("status")).toBeHidden({ timeout: 1000 });
   });
 
-  test("ataques separa armas y acciones especiales y publica feedback", async ({ page }) => {
+  test("ataques conserva IDs PF1, separa alcance y abre el diálogo nativo", async ({ page }) => {
     await openPreview(page, "tab=attacks&duration=350");
-    await expect(page.getByText("Estoque +1 ágil")).toBeVisible();
-    await page.getByRole("button", { name: "Especiales" }).click();
+    await expect(page.getByText("Rapier +1 agil")).toBeVisible();
+    await expect(page.getByText("Dagger")).toBeVisible();
+    await page.getByRole("button", { name: "A distancia", exact: true }).click();
     await expect(page.locator('[data-mc-domain-row="attacks"]:visible')).toHaveCount(1);
-    await page.getByRole("button", { name: /Ataque furtivo/ }).click();
-    await expect(page.getByRole("status")).toContainText("Ataque furtivo");
+    const shortbow = page.getByRole("button", { name: /Shortbow/ });
+    await expect(shortbow).toHaveAttribute("data-item-id", "5arn1Lkc7xcGN1rT");
+    await expect(shortbow).toHaveAttribute("data-action-id", "v3teurqmkaib0rai");
+    await shortbow.click();
+    const dialog = page.getByRole("dialog", { name: "Ataque PF1: Shortbow" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Single Attack" })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Full Attack" })).toBeVisible();
+    await expect(page.getByRole("status")).toHaveCount(0);
+    await dialog.getByRole("button", { name: "Single Attack" }).click();
+    await expect(dialog).toBeHidden();
 
     const attackAlignment = await page.locator(".mc-attack-row:visible").first().evaluate((row) => {
       const rowRect = row.getBoundingClientRect();

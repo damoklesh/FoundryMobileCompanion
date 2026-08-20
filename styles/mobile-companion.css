@@ -23,7 +23,6 @@ body.mobile-companion-active {
 #mobile-companion {
   position: fixed !important;
   inset: 0 !important;
-  z-index: 100000 !important;
   width: 100vw !important;
   height: 100dvh !important;
   max-width: none !important;
@@ -750,6 +749,21 @@ body.mobile-companion-active {
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
   gap: 9px;
   margin-top: 12px;
+}
+
+.mc-preview-attack-dialog .mc-dice-panel footer {
+  flex-wrap: wrap;
+}
+
+.mc-preview-attack-dialog .mc-dice-panel footer button {
+  min-width: 7.5rem;
+}
+
+.mc-preview-attack-summary {
+  margin: 0;
+  padding: 14px 16px;
+  color: var(--mc-parchment);
+  text-align: center;
 }
 
 .mc-dice-panel footer button {

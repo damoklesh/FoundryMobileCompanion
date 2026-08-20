@@ -4,10 +4,23 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="b0b0f512-383d-4441-84d5-8869962596f4" name="Changes" comment="Added Tabs">
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/scripts/main.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/main.mjs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/scripts/pf1-adapter.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/pf1-adapter.mjs" afterDir="false" />
+    <list default="true" id="b0b0f512-383d-4441-84d5-8869962596f4" name="Changes" comment="First tactical map impl">
+      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/dev/preview-app.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/dev/preview-app.mjs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/lang/en.json" beforeDir="false" afterPath="$PROJECT_DIR$/lang/en.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/lang/es.json" beforeDir="false" afterPath="$PROJECT_DIR$/lang/es.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/module.json" beforeDir="false" afterPath="$PROJECT_DIR$/module.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/package-lock.json" beforeDir="false" afterPath="$PROJECT_DIR$/package-lock.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/package.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/scripts/adapters/pf1-attack-adapter.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/adapters/pf1-attack-adapter.mjs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/scripts/mobile-companion-app.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/mobile-companion-app.mjs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/styles/mobile-companion.css" beforeDir="false" afterPath="$PROJECT_DIR$/styles/mobile-companion.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/templates/mobile-companion.hbs" beforeDir="false" afterPath="$PROJECT_DIR$/templates/mobile-companion.hbs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/domain-adapters.test.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/tests/domain-adapters.test.mjs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/e2e/mobile-companion.spec.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/tests/e2e/mobile-companion.spec.mjs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/e2e/mobile-companion.spec.mjs-snapshots/mobile-attacks-mobile-landscape-win32.png" beforeDir="false" afterPath="$PROJECT_DIR$/tests/e2e/mobile-companion.spec.mjs-snapshots/mobile-attacks-mobile-landscape-win32.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/e2e/mobile-companion.spec.mjs-snapshots/mobile-attacks-mobile-portrait-win32.png" beforeDir="false" afterPath="$PROJECT_DIR$/tests/e2e/mobile-companion.spec.mjs-snapshots/mobile-attacks-mobile-portrait-win32.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/mobile-companion-app.test.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/tests/mobile-companion-app.test.mjs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -26,23 +39,23 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0000000001815559" />
-      <entry key="MS500" value="1.0171337077662732" />
-      <entry key="S2" value="1.6219189534457874" />
-      <entry key="S5" value="4.349163566881652" />
-      <entry key="S10" value="16.318591524798073" />
-      <entry key="S30" value="75.09850275165903" />
-      <entry key="S60" value="128.03989387741967" />
-      <entry key="M2" value="177.19653456810553" />
-      <entry key="M5" value="227.74673608876682" />
-      <entry key="M10" value="270.3069060467734" />
-      <entry key="M15" value="320.03563494107044" />
-      <entry key="M30" value="466.0522454734619" />
-      <entry key="H1" value="642.0390143746839" />
-      <entry key="H2" value="785.1934520215619" />
-      <entry key="H4" value="877.6533853188234" />
-      <entry key="D1" value="968.2142245048705" />
-      <entry key="W1" value="985.1371072597217" />
+      <entry key="MS100" value="2.094388607909643" />
+      <entry key="MS500" value="6.199994848167991" />
+      <entry key="S2" value="13.482841992059956" />
+      <entry key="S5" value="16.91029876141986" />
+      <entry key="S10" value="18.406312562439243" />
+      <entry key="S30" value="20.761445484191192" />
+      <entry key="S60" value="22.765482575854463" />
+      <entry key="M2" value="24.77066631760106" />
+      <entry key="M5" value="42.99055644775696" />
+      <entry key="M10" value="103.35868524837625" />
+      <entry key="M15" value="158.95943155823767" />
+      <entry key="M30" value="263.61476231169223" />
+      <entry key="H1" value="364.8344938068748" />
+      <entry key="H2" value="525.8455022660478" />
+      <entry key="H4" value="816.6040470544087" />
+      <entry key="D1" value="1521.4712997479146" />
+      <entry key="W1" value="1736.1727231597931" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -64,23 +77,23 @@
       <entry key="W1" value="0.0" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.965936329094491" />
-      <entry key="MS500" value="1.0100312161163714" />
-      <entry key="S2" value="1.6185406635829596" />
-      <entry key="S5" value="4.345507888791048" />
-      <entry key="S10" value="16.312238319341123" />
-      <entry key="S30" value="75.08932226971434" />
-      <entry key="S60" value="128.03217258066167" />
-      <entry key="M2" value="177.19121452435894" />
-      <entry key="M5" value="227.74399265795864" />
-      <entry key="M10" value="270.30519766896606" />
-      <entry key="M15" value="320.0341861097853" />
-      <entry key="M30" value="466.05104453938526" />
-      <entry key="H1" value="642.0381211253704" />
-      <entry key="H2" value="785.1928852809473" />
-      <entry key="H4" value="877.6530629913601" />
-      <entry key="D1" value="968.2141644072191" />
-      <entry key="W1" value="985.137098503888" />
+      <entry key="MS100" value="2.0317454249664846" />
+      <entry key="MS500" value="6.153011369569601" />
+      <entry key="S2" value="13.455299710953096" />
+      <entry key="S5" value="16.896265879248457" />
+      <entry key="S10" value="18.39863539078757" />
+      <entry key="S30" value="20.758550705349517" />
+      <entry key="S60" value="22.763894994356253" />
+      <entry key="M2" value="24.769804565856266" />
+      <entry key="M5" value="42.98999122698302" />
+      <entry key="M10" value="103.35801898717807" />
+      <entry key="M15" value="158.95874022594373" />
+      <entry key="M30" value="263.6141739259822" />
+      <entry key="H1" value="364.8340783853006" />
+      <entry key="H2" value="525.8451926216353" />
+      <entry key="H4" value="816.6037938012877" />
+      <entry key="D1" value="1521.4712159688852" />
+      <entry key="W1" value="1736.172709349629" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -156,7 +169,47 @@
       <option name="project" value="LOCAL" />
       <updated>1787237610959</updated>
     </task>
-    <option name="localTasksCounter" value="5" />
+    <task id="LOCAL-00005" summary="Added Tabs">
+      <option name="closed" value="true" />
+      <created>1787246749340</created>
+      <option name="number" value="00005" />
+      <option name="presentableId" value="LOCAL-00005" />
+      <option name="project" value="LOCAL" />
+      <updated>1787246749340</updated>
+    </task>
+    <task id="LOCAL-00006" summary="Fix alignments">
+      <option name="closed" value="true" />
+      <created>1787261923687</created>
+      <option name="number" value="00006" />
+      <option name="presentableId" value="LOCAL-00006" />
+      <option name="project" value="LOCAL" />
+      <updated>1787261923687</updated>
+    </task>
+    <task id="LOCAL-00007" summary="Roll initiative + dices">
+      <option name="closed" value="true" />
+      <created>1787262631394</created>
+      <option name="number" value="00007" />
+      <option name="presentableId" value="LOCAL-00007" />
+      <option name="project" value="LOCAL" />
+      <updated>1787262631394</updated>
+    </task>
+    <task id="LOCAL-00008" summary="WebGL desactivatioin">
+      <option name="closed" value="true" />
+      <created>1787263143685</created>
+      <option name="number" value="00008" />
+      <option name="presentableId" value="LOCAL-00008" />
+      <option name="project" value="LOCAL" />
+      <updated>1787263143685</updated>
+    </task>
+    <task id="LOCAL-00009" summary="First tactical map impl">
+      <option name="closed" value="true" />
+      <created>1787264612339</created>
+      <option name="number" value="00009" />
+      <option name="presentableId" value="LOCAL-00009" />
+      <option name="project" value="LOCAL" />
+      <updated>1787264612339</updated>
+    </task>
+    <option name="localTasksCounter" value="10" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -167,6 +220,10 @@
     <MESSAGE value="Added rolling" />
     <MESSAGE value="Added E2E test" />
     <MESSAGE value="Added Tabs" />
-    <option name="LAST_COMMIT_MESSAGE" value="Added Tabs" />
+    <MESSAGE value="Fix alignments" />
+    <MESSAGE value="Roll initiative + dices" />
+    <MESSAGE value="WebGL desactivatioin" />
+    <MESSAGE value="First tactical map impl" />
+    <option name="LAST_COMMIT_MESSAGE" value="First tactical map impl" />
   </component>
 </project>

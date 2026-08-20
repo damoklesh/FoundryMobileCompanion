@@ -76,28 +76,63 @@ test("PF1SpellAdapter conserva spellbook, recursos y uso nativo de ItemSpellPF",
   assert.deepEqual(useCalls, [{ chatMessage: true, skipDialog: true }]);
 });
 
-test("PF1AttackAdapter obtiene acciones reales y llama ItemPF.use con actionId", async () => {
-  const calls = [];
-  const action = {
-    id: "action-1", name: "Attack", canUse: true,
-    range: { value: "60", units: "ft" }, damage: { parts: [{ formula: "1d6" }] },
-    getLabels: () => ({ range: "60 ft", activation: "Attack action", damage: "1d6 piercing" })
-  };
-  const weapon = {
-    id: "weapon-1", type: "weapon", name: "Shortbow", img: "bow.webp", hasAttack: true,
-    actions: [action], system: { subType: "martial" },
-    use: async (options) => { calls.push(options); return { resolved: true }; }
-  };
-  const actor = { isOwner: true, allItems: [weapon], token: { id: "token-1" } };
+test("PF1AttackAdapter descubre mwak/rwak en system.actions y conserva sus IDs reales", () => {
+  const item = (id, name, selectedActionId, actionType) => ({
+    id, type: "weapon", name, img: `${id}.webp`,
+    system: { actions: [{
+      id: selectedActionId, name: "Attack", actionType, canUse: true,
+      range: { value: actionType === "rwak" ? "60" : "", units: actionType === "rwak" ? "ft" : "melee" },
+      damage: { parts: [{ formula: "1d6" }] }
+    }, { id: `${selectedActionId}-utility`, name: "Draw", actionType: "utility" }] },
+    use: async () => undefined
+  });
+  const weapons = [
+    item("PzbIFhUmID4pdW7k", "Rapier +1 agil", "0d81rmzzhwlf6sfo", "mwak"),
+    item("5arn1Lkc7xcGN1rT", "Shortbow", "v3teurqmkaib0rai", "rwak"),
+    item("8aXT58BZDijScxTO", "Dagger", "3d5k15aepyp5sclw", "mwak")
+  ];
+  const actor = { isOwner: true, items: new Map(weapons.map((weapon) => [weapon.id, weapon])) };
   const adapter = new PF1AttackAdapter(actor);
-  const rows = adapter.listAttacks({ favorites: ["weapon-1:action-1"] });
+  const rows = adapter.listAttacks({ favorites: ["5arn1Lkc7xcGN1rT:v3teurqmkaib0rai"] });
 
-  assert.equal(rows.length, 1);
-  assert.equal(rows[0].range, "60 ft");
-  assert.equal(rows[0].damage, "1d6 piercing");
-  assert.equal(rows[0].favorite, true);
-  await adapter.useAttack("weapon-1", "action-1");
-  assert.deepEqual(calls, [{ actionId: "action-1", chatMessage: true, skipDialog: true, token: actor.token }]);
+  assert.equal(rows.length, 3, "las acciones que no son ataques no se muestran");
+  assert.deepEqual(rows.map(({ itemId, actionId, name, type }) => ({ itemId, actionId, name, type })), [
+    { itemId: "8aXT58BZDijScxTO", actionId: "3d5k15aepyp5sclw", name: "Dagger", type: "mwak" },
+    { itemId: "PzbIFhUmID4pdW7k", actionId: "0d81rmzzhwlf6sfo", name: "Rapier +1 agil", type: "mwak" },
+    { itemId: "5arn1Lkc7xcGN1rT", actionId: "v3teurqmkaib0rai", name: "Shortbow", type: "rwak" }
+  ]);
+  assert.equal(rows.find(({ name }) => name === "Shortbow").favorite, true);
+});
+
+test("PF1AttackAdapter delega el ataque a ItemPF.use, abre el diálogo y devuelve PF1 opaco", async () => {
+  const calls = [];
+  const pf1Result = { internal: { opaque: true } };
+  const weapon = {
+    id: "5arn1Lkc7xcGN1rT", name: "Shortbow",
+    system: { actions: [{ id: "v3teurqmkaib0rai", actionType: "rwak" }] },
+    use: async (options) => { calls.push(options); return pf1Result; }
+  };
+  const actor = { isOwner: true, items: new Map([[weapon.id, weapon]]) };
+  const adapter = new PF1AttackAdapter(actor);
+
+  const result = await adapter.useAttack({ itemId: weapon.id, actionId: "v3teurqmkaib0rai" });
+
+  assert.deepEqual(calls, [{ actionId: "v3teurqmkaib0rai", chatMessage: true, skipDialog: false }]);
+  assert.equal(result, pf1Result, "el adaptador no interpreta ni sustituye el resultado PF1");
+});
+
+test("PF1AttackAdapter falla claramente si itemId o actionId ya no existen", async () => {
+  let useCalls = 0;
+  const weapon = {
+    id: "weapon-1", name: "Shortbow",
+    system: { actions: [{ id: "attack-1", actionType: "rwak" }] },
+    use: async () => { useCalls += 1; }
+  };
+  const adapter = new PF1AttackAdapter({ isOwner: true, items: new Map([[weapon.id, weapon]]) });
+
+  await assert.rejects(adapter.useAttack({ itemId: "missing", actionId: "attack-1" }), /Attack item not found: missing/);
+  await assert.rejects(adapter.useAttack({ itemId: "weapon-1", actionId: "missing-action" }), /acción PF1 no encontrada/);
+  assert.equal(useCalls, 0, "no existe fallback a cards ni fórmulas manuales");
 });
 
 test("PF1InventoryAdapter usa carga derivada e incluye contenido anidado sin mutarlo", async () => {

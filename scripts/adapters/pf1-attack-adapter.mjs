@@ -1,14 +1,26 @@
 import {
-  actionValues,
   collectionValues,
   compareNames,
-  itemById,
   localize,
   safeActionLabels
 } from "./adapter-utils.mjs";
 
+const ATTACK_ACTION_TYPES = new Set(["mwak", "rwak"]);
+
 function actionId(action) {
   return action?.id ?? action?._id ?? "";
+}
+
+function systemActions(item) {
+  const source = item?.system?.actions;
+  const values = collectionValues(source);
+  if (values.length > 0) return values;
+  if (source && typeof source === "object") return Object.values(source);
+  return [];
+}
+
+function attackActionType(action) {
+  return String(action?.actionType ?? "").toLowerCase();
 }
 
 function rangeFallback(action) {
@@ -27,6 +39,12 @@ function translatedLabel(value) {
   return globalThis.game?.i18n?.localize?.(value) ?? value;
 }
 
+function actorItem(actor, itemId) {
+  return actor.items?.get?.(itemId)
+    ?? collectionValues(actor.items).find((item) => (item.id ?? item._id) === itemId)
+    ?? null;
+}
+
 export class PF1AttackAdapter {
   constructor(actor) {
     if (!actor) throw new TypeError("PF1AttackAdapter necesita un Actor.");
@@ -35,28 +53,31 @@ export class PF1AttackAdapter {
 
   listAttacks({ favorites = [] } = {}) {
     const favoriteIds = new Set(favorites);
-    const source = this.actor.allItems ?? collectionValues(this.actor.items);
     const rows = [];
 
-    for (const item of source) {
-      if (item.type === "spell" || ["equipment", "consumable", "loot", "container"].includes(item.type)) continue;
-      const actions = actionValues(item);
-      if (!item.hasAttack && actions.length === 0) continue;
+    for (const item of collectionValues(this.actor.items)) {
+      const actions = systemActions(item).filter((action) => ATTACK_ACTION_TYPES.has(attackActionType(action)));
 
       for (const action of actions) {
-        const id = `${item.id ?? item._id}:${actionId(action)}`;
+        const itemId = item.id ?? item._id ?? "";
+        const selectedActionId = actionId(action);
+        if (!itemId || !selectedActionId) continue;
+
+        const id = `${itemId}:${selectedActionId}`;
         const labels = safeActionLabels(item, action);
-        const isWeapon = item.type === "weapon" || item.system?.subType === "weapon";
+        const type = attackActionType(action);
         rows.push({
           id,
-          itemId: item.id ?? item._id,
-          actionId: actionId(action),
-          name: actions.length > 1 ? `${item.name}: ${action.name}` : item.name,
+          itemId,
+          actionId: selectedActionId,
+          name: item.name,
+          actionName: action.name ?? "",
+          displayName: actions.length > 1 && action.name ? `${item.name}: ${action.name}` : item.name,
           image: action.img ?? item.img,
-          type: isWeapon ? "weapon" : "special",
-          typeLabel: isWeapon
-            ? localize("MOBILE_COMPANION.Attacks.Weapon", "Arma")
-            : localize("MOBILE_COMPANION.Attacks.Special", "Especial"),
+          type,
+          typeLabel: type === "mwak"
+            ? localize("MOBILE_COMPANION.Attacks.Melee", "Cuerpo a cuerpo")
+            : localize("MOBILE_COMPANION.Attacks.Ranged", "A distancia"),
           range: translatedLabel(labels.range) || rangeFallback(action),
           properties: translatedLabel(labels.activation) || action.activation?.type || "",
           bonus: translatedLabel(labels.attack),
@@ -66,22 +87,37 @@ export class PF1AttackAdapter {
         });
       }
     }
-    return rows.sort(compareNames);
+    return rows.sort((left, right) => compareNames(
+      { ...left, name: left.displayName },
+      { ...right, name: right.displayName }
+    ));
   }
 
-  async useAttack(itemId, selectedActionId) {
-    const item = itemById(this.actor, itemId);
-    if (!item) throw new RangeError(`Ataque PF1 no válido: ${itemId}`);
+  async useAttack({ itemId, actionId: selectedActionId } = {}) {
+    const item = actorItem(this.actor, itemId);
+    if (!item) throw new Error(`Attack item not found: ${itemId}`);
     if (!this.actor.isOwner) throw new Error(localize("MOBILE_COMPANION.Errors.NotOwner", "Sin permiso."));
+
+    const actionExists = systemActions(item).some((action) => (
+      actionId(action) === selectedActionId && ATTACK_ACTION_TYPES.has(attackActionType(action))
+    ));
+    if (!selectedActionId || !actionExists) {
+      throw new Error(localize(
+        "MOBILE_COMPANION.Errors.AttackActionNotFound",
+        "No se pudo ejecutar el ataque: acción PF1 no encontrada."
+      ));
+    }
+    if (typeof item.use !== "function") {
+      throw new Error(`Attack item cannot be used: ${itemId}`);
+    }
+
+    console.debug("[Mobile Companion] Attack:", { itemId, actionId: selectedActionId, item });
     const result = await item.use({
       actionId: selectedActionId,
       chatMessage: true,
-      skipDialog: true,
-      token: this.actor.token ?? this.actor.getActiveTokens?.(true, true)?.[0]
+      skipDialog: false
     });
-    return result === undefined ? null : {
-      label: item.name,
-      detail: localize("MOBILE_COMPANION.Feedback.AttackUsed", "PF1 ha resuelto el ataque.")
-    };
+    console.debug("[Mobile Companion] PF1 attack result:", result);
+    return result;
   }
 }

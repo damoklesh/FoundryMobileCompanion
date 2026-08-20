@@ -22,7 +22,7 @@ Módulo mini-POC para usar Pathfinder 1e desde un teléfono sin crear un cliente
 - Habilidades estándar y subhabilidades dinámicas mediante `actor.allSkills`, `getSkillInfo()` y `rollSkill()`.
 - Spellbooks reales, espacios, disponibilidad y lanzamiento mediante `ItemSpellPF.use()`.
 - Botón **Lanzar** explícito en cada conjuro disponible, con bloqueo visual mientras PF1 resuelve la acción.
-- Ataques de armas y acciones especiales mediante las acciones nativas de `ItemPF.use()`.
+- Ataques cuerpo a cuerpo y a distancia descubiertos desde `item.system.actions`; cada fila conserva los `itemId`/`actionId` reales y abre el diálogo nativo de PF1 mediante `ItemPF.use({ actionId, chatMessage: true, skipDialog: false })`.
 - Inventario físico, carga, moneda, contenedores y uso explícito de consumibles; una fila normal nunca cambia el estado equipado.
 - Chat reciente de solo lectura, con filtros y protección de `visible` e `isContentVisible`.
 - Favoritos por usuario y Actor para habilidades, conjuros y ataques.
@@ -127,7 +127,7 @@ Mobile Companion nunca busca otro Actor ni eleva permisos: utiliza exclusivament
 8. Toca una salvación o habilidad y comprueba que el overlay temporal muestra el d20 natural, el modificador y el total.
 9. Pulsa **Iniciativa** y confirma que PF1 añade o actualiza el personaje en el tracker de combate y publica su tirada.
 10. Abre **Dados**, construye `1d20 + 2d4`, pulsa **Tirar** y comprueba el resultado local y el mensaje normal de Foundry. Al volver a abrirlo debe mostrar de nuevo `1d20`.
-11. Usa un conjuro, ataque o consumible y verifica que PF1 publica su mensaje normal en chat.
+11. Pulsa **Shortbow**, **Rapier** o **Dagger**, elige **Single Attack** o **Full Attack** en el diálogo nativo de PF1 y verifica que ataque y daño se publican normalmente en chat. Los conjuros y consumibles también deben conservar su mensaje PF1.
 12. Comprueba que la pestaña Chat solo muestra contenido que Foundry permite ver y que no ofrece controles de envío.
 
 El acceso remoto, HTTPS, certificados y red deben estar configurados previamente para Foundry; este módulo no abre puertos ni crea endpoints.
@@ -219,7 +219,7 @@ Estas pruebas aíslan la UI y la frontera PF1, pero no sustituyen una comprobaci
 4. Confirmar un descanso y comprobar la restauración de vida, spellbooks y usos diarios según PF1.
 5. Tirar iniciativa con y sin un combate activo, y comprobar combatiente, tracker y ChatMessage nativos.
 6. Construir `1d20 + 2d4`, cambiar el modificador, tirar y verificar que al reabrir el panel vuelve a `1d20`.
-7. Ejecutar un ataque y usar un consumible; comprobar que no se reconstruyen fórmulas PF1 en el módulo.
+7. Ejecutar ataques `mwak` y `rwak`; comprobar que se abre el diálogo PF1, que funcionan **Single Attack** y **Full Attack**, y que el módulo no muestra una card descriptiva ni reconstruye fórmulas.
 8. Abrir un contenedor y revisar carga/cantidad sin cambiar el estado equipado al tocar una fila.
 9. Verificar Chat con mensajes públicos, tiradas, OOC, susurros y contenido oculto.
 10. Cambiar los HP desde el GM y verificar la actualización sin recarga manual.

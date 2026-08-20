@@ -5,7 +5,7 @@
       "AddFavorite": "Add to favorites", "Cancel": "Cancel", "Cast": "Cast", "Clear": "Clear", "CustomRoll": "Dice", "Exit": "Exit forced mobile mode", "Initiative": "Initiative",
       "RemoveFavorite": "Remove from favorites", "Rest": "Rest", "Roll": "Roll", "Use": "Use"
     },
-    "Attacks": { "Special": "Special", "Weapon": "Weapon" },
+    "Attacks": { "Melee": "Melee", "Ranged": "Ranged" },
     "Chat": { "Hidden": "Content hidden by Foundry", "ReadOnly": "Read-only chat; send messages from the Foundry interface." },
     "Dice": {
       "Add": "Add", "Empty": "Select at least one die", "Eyebrow": "Free roll",
@@ -17,13 +17,13 @@
       "Skills": "No skills match this filter.", "Spells": "No prepared or available spells match this filter."
     },
     "Errors": {
+      "AttackActionNotFound": "The attack could not be executed: PF1 action not found.",
       "NoCharacter": "No character is assigned to your user. Ask the GM to assign one.",
       "NotOwner": "You do not have sufficient permission over the assigned character.",
       "PF1Only": "Mobile Companion only works with the Pathfinder 1e system (pf1).",
       "UnsupportedActor": "This Actor structure does not match PF1 v11.x. Check the character data."
     },
     "Feedback": {
-      "AttackUsed": "PF1 resolved the attack and published its message.",
       "ItemUsed": "PF1 resolved the item use.",
       "InitiativeRolled": "PF1 rolled initiative and updated the combat tracker.",
       "RestCompleted": "PF1 completed the rest and restored the corresponding resources.",
@@ -31,8 +31,8 @@
     },
     "Filters": {
       "all": "All", "available": "Available", "consumable": "Consumables", "container": "Containers",
-      "equipped": "Equipped", "favorites": "Favorites", "ooc": "OOC", "roll": "Rolls",
-      "special": "Special", "trained": "Trained", "weapon": "Weapons", "whisper": "Whispers"
+      "equipped": "Equipped", "favorites": "Favorites", "mwak": "Melee", "ooc": "OOC", "roll": "Rolls",
+      "rwak": "Ranged", "trained": "Trained", "whisper": "Whispers"
     },
     "Identity": { "Level": "Level {level}" },
     "Inventory": { "Currency": "Currency", "Equipped": "Equipped", "Weight": "Load" },
@@ -68,8 +68,8 @@
     "Sections": {
       "AllSkills": "All skills", "Backpack": "Backpack & containers", "CharacterActions": "Character actions", "Equipped": "Equipped",
       "Favorites": "Favorites", "Filters": "Filters", "Navigation": "Navigation",
-      "Saves": "Saving throws", "SpecialActions": "Special actions",
-      "Vitals": "Defense and health", "WeaponAttacks": "Weapon attacks"
+      "MeleeAttacks": "Melee attacks", "RangedAttacks": "Ranged attacks",
+      "Saves": "Saving throws", "Vitals": "Defense and health"
     },
     "Settings": {
       "ForceMobile": {

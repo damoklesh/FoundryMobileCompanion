@@ -20,7 +20,7 @@ const TAB_DEFINITIONS = Object.freeze([
 const FILTERS = Object.freeze({
   skills: ["all", "trained", "favorites"],
   spells: ["all", "available", "favorites"],
-  attacks: ["all", "weapon", "special", "favorites"],
+  attacks: ["all", "mwak", "rwak", "favorites"],
   inventory: ["all", "equipped", "consumable", "container"],
   chat: ["all", "roll", "ooc", "whisper"]
 });
@@ -264,8 +264,8 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
     return {
       filters: withFilterButtons("attacks", this.#filters.attacks),
       favorites: items.filter((item) => item.favorite),
-      weapons: items.filter((item) => !item.favorite && item.type === "weapon"),
-      special: items.filter((item) => !item.favorite && item.type === "special"),
+      melee: items.filter((item) => !item.favorite && item.type === "mwak"),
+      ranged: items.filter((item) => !item.favorite && item.type === "rwak"),
       count: items.length
     };
   }
@@ -552,7 +552,20 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
   }
 
   static async #onUseAttack(_event, target) {
-    await this.#runAction(target, () => this.#adapters.attacks?.useAttack(target.dataset.itemId, target.dataset.actionId));
+    const operation = this.#adapters.attacks?.useAttack;
+    if (!operation) return;
+    setBusy(target, true);
+    try {
+      await operation.call(this.#adapters.attacks, {
+        itemId: target.dataset.itemId,
+        actionId: target.dataset.actionId
+      });
+    } catch (error) {
+      console.error("Mobile Companion | Error al ejecutar un ataque PF1", error);
+      ui.notifications.error(error.message);
+    } finally {
+      setBusy(target, false);
+    }
   }
 
   static async #onUseItem(_event, target) {

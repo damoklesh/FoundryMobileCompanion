@@ -14,7 +14,7 @@
       "Roll": "Tirar",
       "Use": "Usar"
     },
-    "Attacks": { "Special": "Especial", "Weapon": "Arma" },
+    "Attacks": { "Melee": "Cuerpo a cuerpo", "Ranged": "A distancia" },
     "Chat": {
       "Hidden": "Contenido oculto por Foundry",
       "ReadOnly": "Chat en modo lectura; envía mensajes desde la interfaz de Foundry."
@@ -37,12 +37,12 @@
     },
     "Errors": {
       "NoCharacter": "No tienes un personaje asignado. Pide al GM que asigne uno a tu usuario.",
+      "AttackActionNotFound": "No se pudo ejecutar el ataque: acción PF1 no encontrada.",
       "NotOwner": "No tienes permisos suficientes sobre el personaje asignado.",
       "PF1Only": "Mobile Companion solo funciona con el sistema Pathfinder 1e (pf1).",
       "UnsupportedActor": "La estructura de este Actor no coincide con PF1 v11.x. Revisa los datos del personaje."
     },
     "Feedback": {
-      "AttackUsed": "PF1 ha resuelto el ataque y publicado su mensaje.",
       "ItemUsed": "PF1 ha resuelto el uso del objeto.",
       "InitiativeRolled": "PF1 ha tirado iniciativa y actualizado el tracker de combate.",
       "RestCompleted": "PF1 ha completado el descanso y restaurado los recursos correspondientes.",
@@ -51,8 +51,8 @@
     "Filters": {
       "all": "Todo", "available": "Disponibles", "consumable": "Consumibles",
       "container": "Contenedores", "equipped": "Equipado", "favorites": "Favoritos",
-      "ooc": "Fuera de personaje", "roll": "Tiradas", "special": "Especiales",
-      "trained": "Entrenadas", "weapon": "Armas", "whisper": "Susurros"
+      "mwak": "Cuerpo a cuerpo", "ooc": "Fuera de personaje", "roll": "Tiradas", "rwak": "A distancia",
+      "trained": "Entrenadas", "whisper": "Susurros"
     },
     "Identity": { "Level": "Nivel {level}" },
     "Inventory": { "Currency": "Monedas", "Equipped": "Equipado", "Weight": "Carga" },
@@ -100,8 +100,7 @@
       "AllSkills": "Todas las habilidades", "Backpack": "Mochila y contenedores",
       "CharacterActions": "Acciones del personaje", "Equipped": "Equipado", "Favorites": "Favoritos", "Filters": "Filtros",
       "Navigation": "Navegación", "Saves": "Salvaciones",
-      "SpecialActions": "Acciones especiales", "Vitals": "Defensa y vida",
-      "WeaponAttacks": "Ataques con armas"
+      "MeleeAttacks": "Ataques cuerpo a cuerpo", "RangedAttacks": "Ataques a distancia", "Vitals": "Defensa y vida"
     },
     "Settings": {
       "ForceMobile": {

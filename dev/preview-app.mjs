@@ -36,9 +36,9 @@ const spells = {
 };
 
 const attacks = [
-  { id: "rapier:attack", name: "Estoque +1 ágil", type: "weapon", typeLabel: "Arma", range: "Cuerpo a cuerpo", damage: "1d6 perforante", icon: "fa-dice-d20" },
-  { id: "shortbow:attack", name: "Arco corto", type: "weapon", typeLabel: "Arma", range: "60 ft", damage: "1d6 perforante", icon: "fa-dice-d20" },
-  { id: "sneak:attack", name: "Ataque furtivo", type: "special", typeLabel: "Especial", range: "Alcance", damage: "+4d6", icon: "fa-bolt" }
+  { id: "PzbIFhUmID4pdW7k:0d81rmzzhwlf6sfo", itemId: "PzbIFhUmID4pdW7k", actionId: "0d81rmzzhwlf6sfo", name: "Rapier +1 agil", type: "mwak", typeLabel: "Cuerpo a cuerpo", range: "Cuerpo a cuerpo", damage: "1d6 perforante", icon: "fa-dice-d20" },
+  { id: "5arn1Lkc7xcGN1rT:v3teurqmkaib0rai", itemId: "5arn1Lkc7xcGN1rT", actionId: "v3teurqmkaib0rai", name: "Shortbow", type: "rwak", typeLabel: "A distancia", range: "60 ft", damage: "1d6 perforante", icon: "fa-bullseye" },
+  { id: "8aXT58BZDijScxTO:3d5k15aepyp5sclw", itemId: "8aXT58BZDijScxTO", actionId: "3d5k15aepyp5sclw", name: "Dagger", type: "mwak", typeLabel: "Cuerpo a cuerpo", range: "Cuerpo a cuerpo", damage: "1d4 perforante", icon: "fa-dice-d20" }
 ];
 
 const inventory = [
@@ -62,7 +62,8 @@ const state = {
   tab: new URLSearchParams(location.search).get("tab") || "main",
   filters: { skills: "all", spells: "all", attacks: "all", inventory: "all", chat: "all" },
   spellbook: "primary",
-  favorites: { skills: new Set(["per"]), spells: new Set(["magic-missile"]), attacks: new Set(["rapier:attack"]) },
+  favorites: { skills: new Set(["per"]), spells: new Set(["magic-missile"]), attacks: new Set(["PzbIFhUmID4pdW7k:0d81rmzzhwlf6sfo"]) },
+  attackDialog: null,
   diceOpen: false,
   dice: { 20: 1, 4: 0, 6: 0, 8: 0, 10: 0, 12: 0, 100: 0 },
   modifier: 0,
@@ -166,6 +167,12 @@ function diceDialog() {
   return `<div class="mc-dice-dialog" role="dialog" aria-modal="true" aria-labelledby="preview-dice-title"><button class="mc-dice-backdrop" type="button" data-preview-dice-close aria-label="Cancelar"></button><section class="mc-dice-panel"><header><span><i class="fa-solid fa-dice-d20"></i></span><div><small>Tirada libre</small><h2 id="preview-dice-title">Tirada personalizada</h2></div><button type="button" data-preview-dice-close aria-label="Cancelar"><i class="fa-solid fa-xmark"></i></button></header><div class="mc-dice-grid">${dice}</div><label class="mc-dice-modifier"><span>Modificador</span><input type="number" min="-999" max="999" value="${state.modifier}" data-preview-modifier inputmode="numeric"></label><div class="mc-dice-preview"><small>Fórmula</small><strong data-mc-dice-formula>${diceFormula()}</strong></div><footer><button type="button" class="mc-dice-clear" data-preview-dice-clear>Limpiar</button><button type="button" class="mc-dice-roll" data-preview-dice-roll ${canRoll ? "" : "disabled"}><i class="fa-solid fa-dice"></i>Tirar</button></footer></section></div>`;
 }
 
+function attackDialog() {
+  const attack = attacks.find(({ id }) => id === state.attackDialog);
+  if (!attack) return "";
+  return `<div class="mc-dice-dialog mc-preview-attack-dialog" role="dialog" aria-modal="true" aria-labelledby="preview-attack-title"><button class="mc-dice-backdrop" type="button" data-preview-attack-close aria-label="Cancelar"></button><section class="mc-dice-panel"><header><span><i class="fa-solid fa-khanda"></i></span><div><small>Pathfinder 1e</small><h2 id="preview-attack-title">Ataque PF1: ${escape(attack.name)}</h2></div><button type="button" data-preview-attack-close aria-label="Cancelar"><i class="fa-solid fa-xmark"></i></button></header><p class="mc-preview-attack-summary">${escape(attack.typeLabel)} · ${escape(attack.damage)}</p><footer><button type="button" class="mc-dice-clear" data-preview-attack-close>Cancelar</button><button type="button" class="mc-dice-roll" data-preview-attack-execute="single">Single Attack</button><button type="button" class="mc-dice-roll" data-preview-attack-execute="full">Full Attack</button></footer></section></div>`;
+}
+
 function skillRow(item) {
   return `<article class="mc-list-row mc-skill-row" data-mc-domain-row="skills" data-kinds="${item.trained ? "trained" : ""}" data-search="${escape(item.name)} ${item.ability}">${favoriteButton("skills", item.id)}<button class="mc-row-action" type="button" data-preview-skill="${item.id}" data-label="${escape(item.name)}" data-modifier="${Number(item.total)}"><span class="mc-row-copy"><strong>${escape(item.name)}</strong><small>${item.ability} · rangos ${item.ranks}${item.acp ? " · ACP" : ""}</small></span><b>${item.total}</b></button></article>`;
 }
@@ -188,12 +195,12 @@ function spellsView() {
 }
 
 function attackRow(item) {
-  return `<article class="mc-list-row mc-attack-row" data-mc-domain-row="attacks" data-kinds="${item.type}" data-search="${escape(item.name)} ${item.typeLabel}">${favoriteButton("attacks", item.id)}<button class="mc-row-action" type="button" data-preview-use="Ataque" data-label="${escape(item.name)}"><span class="mc-row-copy"><strong>${escape(item.name)}</strong><small>${item.typeLabel} · ${item.range} · ${item.damage}</small></span><b><i class="fa-solid ${item.icon}"></i></b></button></article>`;
+  return `<article class="mc-list-row mc-attack-row" data-mc-domain-row="attacks" data-kinds="${item.type}" data-search="${escape(item.name)} ${item.typeLabel}">${favoriteButton("attacks", item.id)}<button class="mc-row-action" type="button" data-preview-attack="${item.id}" data-item-id="${item.itemId}" data-action-id="${item.actionId}"><span class="mc-row-copy"><strong>${escape(item.name)}</strong><small>${item.typeLabel} · ${item.range} · ${item.damage}</small></span><b><i class="fa-solid ${item.icon}"></i></b></button></article>`;
 }
 
 function attacksView() {
   const favorites = attacks.filter((item) => state.favorites.attacks.has(item.id)).map(attackRow).join("");
-  return `${header("Ataques")}<section class="mc-list-view" data-view="attacks">${search("attacks", "Buscar ataques...")}${filters("attacks", [["all","Todo"],["weapon","Armas"],["special","Especiales"],["favorites","Favoritos"]])}${section("attacks", '<i class="fa-solid fa-star"></i> Favoritos', favorites)}${section("attacks", "Ataques con armas", attacks.filter((item) => item.type === "weapon" && !state.favorites.attacks.has(item.id)).map(attackRow).join(""))}${section("attacks", "Acciones especiales", attacks.filter((item) => item.type === "special").map(attackRow).join(""))}${searchEmpty("attacks")}</section>`;
+  return `${header("Ataques")}<section class="mc-list-view" data-view="attacks">${search("attacks", "Buscar ataques...")}${filters("attacks", [["all","Todo"],["mwak","Cuerpo a cuerpo"],["rwak","A distancia"],["favorites","Favoritos"]])}${section("attacks", '<i class="fa-solid fa-star"></i> Favoritos', favorites)}${section("attacks", "Ataques cuerpo a cuerpo", attacks.filter((item) => item.type === "mwak" && !state.favorites.attacks.has(item.id)).map(attackRow).join(""))}${section("attacks", "Ataques a distancia", attacks.filter((item) => item.type === "rwak" && !state.favorites.attacks.has(item.id)).map(attackRow).join(""))}${searchEmpty("attacks")}</section>`;
 }
 
 function inventoryRow(item) {
@@ -211,7 +218,7 @@ function chatView() {
 
 function render() {
   const view = ({ main: mainView, map: mapView, skills: skillsView, spells: spellsView, attacks: attacksView, inventory: inventoryView, chat: chatView })[state.tab] ?? mainView;
-  shell.innerHTML = `<div class="mc-ornament mc-ornament-top"><span></span><i class="fa-solid fa-diamond"></i><span></span></div><main class="mc-content ${state.tab === "main" ? "" : "mc-content-list"}">${view()}</main>${diceDialog()}<nav class="mc-tabs" aria-label="Navegación">${tabs.map(([id,label,icon]) => `<button type="button" class="${state.tab === id ? "is-active" : ""}" data-preview-tab="${id}" ${state.tab === id ? 'aria-current="page"' : ""}><i class="fa-solid ${icon}"></i><span>${label}</span></button>`).join("")}</nav><div class="mc-ornament mc-ornament-bottom"><span></span><i class="fa-solid fa-diamond"></i><span></span></div>`;
+  shell.innerHTML = `<div class="mc-ornament mc-ornament-top"><span></span><i class="fa-solid fa-diamond"></i><span></span></div><main class="mc-content ${state.tab === "main" ? "" : "mc-content-list"}">${view()}</main>${diceDialog()}${attackDialog()}<nav class="mc-tabs" aria-label="Navegación">${tabs.map(([id,label,icon]) => `<button type="button" class="${state.tab === id ? "is-active" : ""}" data-preview-tab="${id}" ${state.tab === id ? 'aria-current="page"' : ""}><i class="fa-solid ${icon}"></i><span>${label}</span></button>`).join("")}</nav><div class="mc-ornament mc-ornament-bottom"><span></span><i class="fa-solid fa-diamond"></i><span></span></div>`;
   applyFilter(state.tab);
   if (state.tab === "chat") shell.querySelector(".mc-chat-stream").scrollTop = 0;
 }
@@ -266,6 +273,12 @@ shell.addEventListener("click", (event) => {
   }
   if (target.dataset.previewFilter) { state.filters[target.dataset.previewFilter] = target.dataset.filter; render(); return; }
   if (target.dataset.previewBook) { state.spellbook = target.dataset.previewBook; render(); return; }
+  if (target.dataset.previewAttack) { state.attackDialog = target.dataset.previewAttack; render(); return; }
+  if ("previewAttackClose" in target.dataset || target.dataset.previewAttackExecute) {
+    state.attackDialog = null;
+    render();
+    return;
+  }
   if (target.dataset.previewFavorite) {
     const set = state.favorites[target.dataset.previewFavorite];
     set.has(target.dataset.favoriteId) ? set.delete(target.dataset.favoriteId) : set.add(target.dataset.favoriteId);
