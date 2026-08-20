@@ -38,9 +38,16 @@ function fixture({ background = false } = {}) {
   const allyActor = {
     id: "actor-2",
     img: "ally.webp",
+    statuses: new Set(),
     testUserPermission: (_user, level) => level === "OBSERVER"
   };
-  const enemyActor = { id: "actor-3", testUserPermission: () => true };
+  const enemyActor = { id: "actor-3", statuses: new Set(), testUserPermission: () => true };
+  const invisibleAllyActor = {
+    id: "actor-5",
+    statuses: new Set(["invisible"]),
+    testUserPermission: () => true
+  };
+  const neutralActor = { id: "actor-6", statuses: new Set(), testUserPermission: () => true };
   const scene = {
     id: "scene-1",
     name: "Cripta de los Susurros",
@@ -83,13 +90,27 @@ function fixture({ background = false } = {}) {
     id: "token-4", actorId: "actor-4", actor: allyActor, name: "Aliado oculto",
     x: 400, y: 600, width: 1, height: 1, disposition: 1, hidden: true, parent: scene
   };
-  scene.tokens = [own, ally, enemy, hiddenAlly];
+  const invisibleAlly = {
+    id: "token-5", actorId: invisibleAllyActor.id, actor: invisibleAllyActor, name: "Aliado invisible",
+    x: 250, y: 600, width: 1, height: 1, disposition: 1, hidden: false, parent: scene
+  };
+  const neutral = {
+    id: "token-6", actorId: neutralActor.id, actor: neutralActor, name: "Mercader neutral",
+    x: 300, y: 550, width: 1, height: 1, disposition: 0, hidden: false, parent: scene
+  };
+  const hiddenEnemy = {
+    id: "token-7", actorId: enemyActor.id, actor: enemyActor, name: "Enemigo oculto",
+    x: 350, y: 550, width: 1, height: 1, disposition: -1, hidden: true, parent: scene
+  };
+  scene.tokens = [own, ally, enemy, hiddenAlly, invisibleAlly, neutral, hiddenEnemy];
   const gameRef = { user: globalThis.game.user, scenes: { current: scene } };
   const adapter = new FoundryTacticalMapAdapter(actor, {
     gameRef,
     backgroundEnabled: () => background
   });
-  return { actor, scene, own, ally, enemy, hiddenAlly, moves, adapter };
+  return {
+    actor, allyActor, scene, own, ally, enemy, hiddenAlly, invisibleAlly, neutral, hiddenEnemy, moves, adapter
+  };
 }
 
 test("convierte columnas y coordenadas con padding de Scene", () => {
@@ -118,16 +139,27 @@ test("centra una ventana 9x9 y la mantiene dentro de los límites", () => {
   assert.equal(service.viewport({ i: 19, j: 19 }, 9).columnStart, 11);
 });
 
-test("la política muestra personaje y aliados permitidos, nunca enemigos u ocultos", () => {
-  const { actor, own, ally, enemy, hiddenAlly } = fixture();
-  const policy = new TacticalVisibilityPolicy({ user: globalThis.game.user, friendlyDisposition: 1 });
-  assert.equal(policy.canShow(own, actor.id), true);
-  assert.equal(policy.canShow(ally, actor.id), true);
-  assert.equal(policy.canShow(enemy, actor.id), false);
-  assert.equal(policy.canShow(hiddenAlly, actor.id), false);
+test("la política VIS-1 muestra personaje y aliados permitidos sin revelar otros tokens", () => {
+  const { own, ally, enemy, hiddenAlly, invisibleAlly, neutral, hiddenEnemy } = fixture();
+  const policy = new TacticalVisibilityPolicy({
+    user: globalThis.game.user,
+    friendlyDisposition: 1,
+    hostileDisposition: -1
+  });
+  assert.equal(policy.relation(own, own), "self");
+  assert.equal(policy.relation(own, ally), "ally");
+  assert.equal(policy.relation(own, enemy), "enemy");
+  assert.equal(policy.relation(own, neutral), "neutral");
+  assert.equal(policy.canDisplay(own, own), true);
+  assert.equal(policy.canDisplay(own, ally), true);
+  assert.equal(policy.canDisplay(own, enemy), false);
+  assert.equal(policy.canDisplay(own, neutral), false);
+  assert.equal(policy.canDisplay(own, hiddenAlly), false);
+  assert.equal(policy.canDisplay(own, invisibleAlly), false);
+  assert.equal(policy.canDisplay(own, hiddenEnemy), false);
 });
 
-test("construye el DTO abstracto centrado en E9 sin filtrar enemigos", () => {
+test("construye el DTO abstracto centrado en E9 sin revelar enemigos", () => {
   const { adapter } = fixture();
   const map = adapter.getMap();
   assert.equal(map.available, true);
@@ -136,8 +168,32 @@ test("construye el DTO abstracto centrado en E9 sin filtrar enemigos", () => {
   assert.equal(map.rows.length, 9);
   assert.equal(map.columns.length, 9);
   assert.deepEqual(map.visibleTokens.map(({ name }) => name), ["Thorgar", "Lysandra"]);
+  assert.deepEqual(
+    map.visibleTokens.map(({ id, actorId, img, x, y, gridX, gridY, disposition, relation }) => ({
+      id, actorId, img, x, y, gridX, gridY, disposition, relation
+    })),
+    [
+      {
+        id: "token-1", actorId: "actor-1", img: "thorgar-token.webp",
+        x: 300, y: 600, gridX: 4, gridY: 8, disposition: 1, relation: "self"
+      },
+      {
+        id: "token-2", actorId: "actor-2", img: "ally.webp",
+        x: 200, y: 650, gridX: 2, gridY: 9, disposition: 1, relation: "ally"
+      }
+    ]
+  );
   assert.equal(map.background, null);
   assert.equal(map.movementSpeed, 30);
+});
+
+test("un aliado desaparece del modelo al adquirir invisibilidad", () => {
+  const { adapter, allyActor } = fixture();
+  assert.equal(adapter.getMap().visibleTokens.some(({ name }) => name === "Lysandra"), true);
+  allyActor.statuses.add("invisible");
+  assert.equal(adapter.getMap().visibleTokens.some(({ name }) => name === "Lysandra"), false);
+  allyActor.statuses.delete("invisible");
+  assert.equal(adapter.getMap().visibleTokens.some(({ name }) => name === "Lysandra"), true);
 });
 
 test("solo incorpora el fondo estático cuando el GM lo permite", () => {
@@ -196,5 +252,5 @@ test("el mapa no depende del canvas ni de canvasReady", async () => {
     "scripts/token-movement-service.mjs",
     "scripts/adapters/foundry-tactical-map-adapter.mjs"
   ].map((file) => readFile(file, "utf8")));
-  assert.doesNotMatch(sources.join("\n"), /canvasReady|globalThis\.canvas|\bcanvas\./);
+  assert.doesNotMatch(sources.join("\n"), /canvasReady|globalThis\.canvas|\bcanvas\.|token\.object\.visible/);
 });

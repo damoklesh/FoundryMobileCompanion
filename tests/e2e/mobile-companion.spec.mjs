@@ -53,6 +53,9 @@ test.describe("recorridos críticos de Mobile Companion", () => {
     await expect(page.getByText("Cripta de los Susurros")).toBeVisible();
     await expect(page.locator('.mc-map-token[title^="Thorgar"]')).toBeVisible();
     await expect(page.locator('.mc-map-token[title^="Lysandra"]')).toBeVisible();
+    await expect(page.locator('.mc-map-token[data-relation="self"]')).toHaveCount(1);
+    await expect(page.locator('.mc-map-token[data-relation="ally"]')).toHaveCount(1);
+    await expect(page.locator('.mc-map-token[data-relation="enemy"]')).toHaveCount(0);
     await expect(page.getByText("Esqueleto")).toHaveCount(0);
     await expect(page.locator(".mc-map-scene > b")).toHaveText("E9");
 

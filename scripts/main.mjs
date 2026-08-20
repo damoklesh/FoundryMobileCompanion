@@ -99,6 +99,9 @@ Hooks.on("createToken", () => mobileApp?.onTacticalMapChanged());
 Hooks.on("updateToken", () => mobileApp?.onTacticalMapChanged());
 Hooks.on("deleteToken", () => mobileApp?.onTacticalMapChanged());
 Hooks.on("updateScene", () => mobileApp?.onTacticalMapChanged());
+Hooks.on("createActiveEffect", () => mobileApp?.onTacticalMapChanged());
+Hooks.on("updateActiveEffect", () => mobileApp?.onTacticalMapChanged());
+Hooks.on("deleteActiveEffect", () => mobileApp?.onTacticalMapChanged());
 
 function onMediaChange() {
   if (game.settings.get(MODULE_ID, "forceMobile")) return;

@@ -13,6 +13,15 @@ function tokenImage(token) {
   return token?.texture?.src ?? token?.actor?.img ?? "icons/svg/mystery-man.svg";
 }
 
+function relationPresentation(relation) {
+  switch (relation) {
+    case "self": return { relationClass: "is-self is-own", relationIcon: "fa-shield-halved" };
+    case "ally": return { relationClass: "is-ally", relationIcon: "fa-user-group" };
+    case "enemy": return { relationClass: "is-enemy", relationIcon: "fa-skull" };
+    default: return { relationClass: "is-neutral", relationIcon: "fa-circle-question" };
+  }
+}
+
 function staticBackgroundSource(scene) {
   const thumbnail = scene?.thumb ?? scene?.thumbnail;
   if (thumbnail) return thumbnail;
@@ -75,19 +84,28 @@ export class FoundryTacticalMapAdapter {
 
     const viewport = coordinates.viewport(ownOffset, this.viewportSize);
     const visibleTokens = collectionValues(scene.tokens)
-      .filter((token) => this.visibility.canShow(token, this.actor.id))
+      .filter((token) => this.visibility.canDisplay(ownToken, token))
       .map((token) => {
         const offset = coordinates.pointToOffset(token);
+        const relation = this.visibility.relation(ownToken, token);
+        const img = tokenImage(token);
         return {
           id: token.id,
           actorId: token.actorId,
           name: token.name ?? token.actor?.name ?? "Token",
-          image: tokenImage(token),
+          img,
+          x: Number(token.x) || 0,
+          y: Number(token.y) || 0,
+          gridX: offset.j,
+          gridY: offset.i,
+          disposition: Number(token.disposition) || 0,
+          relation,
+          ...relationPresentation(relation),
           offset,
           label: coordinates.contains(offset) ? coordinates.label(offset) : "",
           width: Number(token.width) || 1,
           height: Number(token.height) || 1,
-          own: token.id === ownToken.id
+          own: relation === "self"
         };
       })
       .filter(({ offset }) => coordinates.contains(offset));

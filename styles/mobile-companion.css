@@ -2094,11 +2094,17 @@ body.mobile-companion-mode :is(
   box-shadow: 0 0 0 1px #160f08;
 }
 
+.mc-map-token.is-self,
 .mc-map-token.is-own { color: #efc45e; border-color: #efc45e; }
 .mc-map-token.is-ally { color: #69b9a4; border-color: #69b9a4; }
+.mc-map-token.is-enemy { color: #d46658; border-color: #d46658; }
+.mc-map-token.is-neutral { color: #aaa396; border-color: #aaa396; }
 
+.mc-map-token.is-self i::before,
 .mc-map-token.is-own i::before,
-.mc-map-token.is-ally i::before { color: #171009; }
+.mc-map-token.is-ally i::before,
+.mc-map-token.is-enemy i::before,
+.mc-map-token.is-neutral i::before { color: #171009; }
 
 .mc-map-target {
   position: absolute;

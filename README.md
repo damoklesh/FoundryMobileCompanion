@@ -117,6 +117,12 @@ Si el módulo no aparece, revisa que la carpeta se llame `mobile-companion`, que
 
 Mobile Companion nunca busca otro Actor ni eleva permisos: utiliza exclusivamente el personaje asignado en `game.user.character`.
 
+### Privacidad del mapa táctico (VIS-1)
+
+El mapa construye su modelo desde los `TokenDocument` de la escena, pero aplica `TacticalVisibilityPolicy` antes de entregar ningún token a la vista. En esta fase solo incorpora el token propio y aliados amistosos para los que el usuario posee permiso de observador. Los tokens `hidden`, los aliados con el estado `invisible`, los hostiles y los neutrales quedan completamente fuera del modelo; no se ocultan mediante CSS.
+
+Los enemigos se mantienen deliberadamente desactivados con `core.noCanvas`: sin el subsistema de percepción de Foundry no hay una respuesta fiable para LOS, paredes, oscuridad, rango y modos de detección. No se infieren sentidos a partir de nombres de conjuros o dotes. Los cambios de token, escena y `ActiveEffect` actualizan el mapa mediante hooks, sin polling.
+
 ### 6. Entrar desde el móvil
 
 1. Abre en Android/Chrome la misma URL remota que utilizas para Foundry.

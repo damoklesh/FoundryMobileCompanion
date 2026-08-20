@@ -137,8 +137,8 @@
                   {{#each cells}}
                     <button type="button" class="mc-map-cell {{#if current}}is-current{{/if}} {{#if selected}}is-selected{{/if}} {{#if token}}has-token{{/if}}" role="gridcell" data-action="selectMapCell" data-map-row="{{i}}" data-map-column="{{j}}" aria-label="{{label}}{{#if token}}, {{token.name}}{{/if}}" {{#unless selectable}}disabled{{/unless}}>
                       {{#if token}}
-                        <span class="mc-map-token {{#if token.own}}is-own{{else}}is-ally{{/if}}" title="{{token.name}} · {{token.label}}">
-                          <img src="{{token.image}}" alt=""><i class="fa-solid {{#if token.own}}fa-shield-halved{{else}}fa-user-group{{/if}}" aria-hidden="true"></i>
+                        <span class="mc-map-token {{token.relationClass}}" data-relation="{{token.relation}}" title="{{token.name}} · {{token.label}}">
+                          <img src="{{token.img}}" alt=""><i class="fa-solid {{token.relationIcon}}" aria-hidden="true"></i>
                         </span>
                       {{/if}}
                       {{#if selected}}<i class="fa-solid fa-location-crosshairs mc-map-target" aria-hidden="true"></i>{{/if}}

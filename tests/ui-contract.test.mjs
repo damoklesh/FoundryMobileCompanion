@@ -26,7 +26,11 @@ test("el mapa táctico es documental, seguro y no depende del canvas", () => {
   assert.match(main, /FoundryTacticalMapAdapter/);
   assert.match(main, /Hooks\.on\("updateToken"/);
   assert.match(main, /Hooks\.on\("updateScene"/);
+  assert.match(main, /Hooks\.on\("createActiveEffect"/);
+  assert.match(main, /Hooks\.on\("updateActiveEffect"/);
+  assert.match(main, /Hooks\.on\("deleteActiveEffect"/);
   assert.match(template, /class="mc-tactical-grid"/);
+  assert.match(template, /data-relation="\{\{token\.relation\}\}"/);
   assert.match(template, /data-action="selectMapCell"/);
   assert.match(template, /data-action="confirmMapMove"/);
   assert.match(css, /\.mc-map-frame[\s\S]*position:\s*relative/);
