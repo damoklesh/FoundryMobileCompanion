@@ -1,4 +1,9 @@
 import { MobileCompanionApp } from "./mobile-companion-app.mjs";
+import { FoundryChatAdapter } from "./adapters/foundry-chat-adapter.mjs";
+import { PF1AttackAdapter } from "./adapters/pf1-attack-adapter.mjs";
+import { PF1InventoryAdapter } from "./adapters/pf1-inventory-adapter.mjs";
+import { PF1SkillAdapter } from "./adapters/pf1-skill-adapter.mjs";
+import { PF1SpellAdapter } from "./adapters/pf1-spell-adapter.mjs";
 import { PF1Adapter } from "./pf1-adapter.mjs";
 
 const MODULE_ID = "mobile-companion";
@@ -16,6 +21,13 @@ Hooks.once("init", () => {
     type: Boolean,
     default: false,
     onChange: () => syncMobileMode()
+  });
+
+  game.settings.register(MODULE_ID, "favorites", {
+    scope: "client",
+    config: false,
+    type: Object,
+    default: {}
   });
 });
 
@@ -39,6 +51,10 @@ Hooks.on("deleteActor", (actor) => {
   if (!mobileApp || actor.id !== mobileApp.actorId) return;
   syncMobileMode({ notify: true });
 });
+
+for (const hook of ["createChatMessage", "updateChatMessage", "deleteChatMessage"]) {
+  Hooks.on(hook, () => mobileApp?.onChatChanged());
+}
 
 function onMediaChange() {
   if (game.settings.get(MODULE_ID, "forceMobile")) return;
@@ -75,7 +91,16 @@ async function syncMobileMode({ notify = false } = {}) {
     if (notify) ui.notifications.warn(error);
     appOptions = { error };
   } else {
-    appOptions = { adapter: new PF1Adapter(actor) };
+    appOptions = {
+      adapters: {
+        summary: new PF1Adapter(actor),
+        attacks: new PF1AttackAdapter(actor),
+        inventory: new PF1InventoryAdapter(actor),
+        skills: new PF1SkillAdapter(actor),
+        spells: new PF1SpellAdapter(actor),
+        chat: new FoundryChatAdapter()
+      }
+    };
   }
 
   if (mobileApp) await mobileApp.close({ animate: false });

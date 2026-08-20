@@ -1,8 +1,8 @@
 {
   "id": "mobile-companion",
   "title": "Mobile Companion",
-  "description": "Interfaz móvil mínima para consultar un personaje PF1 y realizar tiradas de salvación.",
-  "version": "0.2.0",
+  "description": "Interfaz móvil para consultar y usar un personaje Pathfinder 1e desde Foundry VTT.",
+  "version": "0.3.0",
   "authors": [
     {
       "name": "Mobile Companion contributors"

@@ -1,17 +1,29 @@
+import { ActionFeedbackOverlay } from "./action-feedback-overlay.mjs";
+import { FavoriteStore } from "./favorite-store.mjs";
+import { normalizedText, signed } from "./adapters/adapter-utils.mjs";
 import { RollResultOverlay } from "./roll-result-overlay.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
-function signed(value) {
-  const number = Number(value);
-  if (!Number.isFinite(number)) return "-";
-  return number >= 0 ? `+${number}` : String(number);
-}
+const TAB_DEFINITIONS = Object.freeze([
+  ["main", "MOBILE_COMPANION.Tabs.Main", "fa-shield-halved"],
+  ["attacks", "MOBILE_COMPANION.Tabs.Attacks", "fa-khanda"],
+  ["inventory", "MOBILE_COMPANION.Tabs.Inventory", "fa-box-open"],
+  ["skills", "MOBILE_COMPANION.Tabs.Skills", "fa-brain"],
+  ["spells", "MOBILE_COMPANION.Tabs.Spells", "fa-fire-flame-curved"],
+  ["chat", "MOBILE_COMPANION.Tabs.Chat", "fa-comments"]
+]);
+
+const FILTERS = Object.freeze({
+  skills: ["all", "trained", "favorites"],
+  spells: ["all", "available", "favorites"],
+  attacks: ["all", "weapon", "special", "favorites"],
+  inventory: ["all", "equipped", "consumable", "container"],
+  chat: ["all", "roll", "ooc", "whisper"]
+});
 
 function identityLabel(identity) {
-  const classes = identity.classes
-    .map(({ name, level }) => `${name} ${level}`)
-    .join(" / ");
+  const classes = identity.classes.map(({ name, level }) => `${name} ${level}`).join(" / ");
   const fallbackLevel = identity.level
     ? game.i18n.format("MOBILE_COMPANION.Identity.Level", { level: identity.level })
     : "";
@@ -21,10 +33,41 @@ function identityLabel(identity) {
 function healthPercent(value, max) {
   const current = Number(value);
   const maximum = Number(max);
-  if (!Number.isFinite(current) || !Number.isFinite(maximum) || maximum <= 0) {
-    return 0;
-  }
+  if (!Number.isFinite(current) || !Number.isFinite(maximum) || maximum <= 0) return 0;
   return Math.min(100, Math.max(0, Math.round((current / maximum) * 100)));
+}
+
+function withFilterButtons(domain, activeFilter) {
+  return FILTERS[domain].map((id) => ({
+    id,
+    active: id === activeFilter,
+    label: game.i18n.localize(`MOBILE_COMPANION.Filters.${id}`)
+  }));
+}
+
+function groupByLevel(spells) {
+  const groups = new Map();
+  for (const spell of spells) {
+    if (!groups.has(spell.level)) groups.set(spell.level, []);
+    groups.get(spell.level).push(spell);
+  }
+  return [...groups.entries()].map(([level, items]) => ({
+    level,
+    label: game.i18n.format("MOBILE_COMPANION.Spells.Level", { level }),
+    items
+  }));
+}
+
+function filterRows(domain, rows, selected) {
+  if (selected === "all") return rows;
+  if (selected === "favorites") return rows.filter((row) => row.favorite);
+  if (domain === "skills" && selected === "trained") return rows.filter((row) => row.ranks > 0);
+  if (domain === "spells" && selected === "available") return rows.filter((row) => row.castable);
+  if (domain === "attacks") return rows.filter((row) => row.type === selected);
+  if (domain === "inventory" && selected === "equipped") return rows.filter((row) => row.equipped);
+  if (domain === "inventory") return rows.filter((row) => row.category === selected);
+  if (domain === "chat") return rows.filter((row) => row.kind === selected);
+  return rows;
 }
 
 export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2) {
@@ -32,29 +75,49 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
     id: "mobile-companion",
     tag: "section",
     classes: ["mobile-companion"],
-    window: {
-      frame: false
-    },
+    window: { frame: false },
     actions: {
+      changeTab: MobileCompanionApp.#onChangeTab,
       exitMobile: MobileCompanionApp.#onExitMobile,
-      rollSave: MobileCompanionApp.#onRollSave
+      rollSave: MobileCompanionApp.#onRollSave,
+      rollSkill: MobileCompanionApp.#onRollSkill,
+      setFilter: MobileCompanionApp.#onSetFilter,
+      setSpellbook: MobileCompanionApp.#onSetSpellbook,
+      toggleFavorite: MobileCompanionApp.#onToggleFavorite,
+      useAttack: MobileCompanionApp.#onUseAttack,
+      useItem: MobileCompanionApp.#onUseItem,
+      useSpell: MobileCompanionApp.#onUseSpell
     }
   };
 
   static PARTS = {
-    main: {
-      template: "modules/mobile-companion/templates/mobile-companion.hbs"
-    }
+    main: { template: "modules/mobile-companion/templates/mobile-companion.hbs" }
   };
 
-  #adapter;
+  #adapters;
   #error;
+  #activeTab = "main";
+  #filters = { skills: "all", spells: "all", attacks: "all", inventory: "all", chat: "all" };
+  #spellbookId = null;
+  #unreadChat = 0;
+  #chatStickToBottom = true;
+  #chatScrollTop = 0;
+  #favoriteStore;
   #rollResultOverlay;
+  #actionFeedbackOverlay;
 
-  constructor({ adapter = null, error = null, rollResultOverlay = null } = {}, options = {}) {
+  constructor({
+    adapter = null,
+    adapters = null,
+    error = null,
+    favoriteStore = null,
+    rollResultOverlay = null,
+    actionFeedbackOverlay = null
+  } = {}, options = {}) {
     super(options);
-    this.#adapter = adapter;
+    this.#adapters = adapters ?? (adapter ? { summary: adapter } : {});
     this.#error = error;
+    this.#favoriteStore = favoriteStore ?? new FavoriteStore();
     this.#rollResultOverlay = rollResultOverlay ?? new RollResultOverlay({
       labels: {
         naturalRoll: game.i18n.localize("MOBILE_COMPANION.RollResult.NaturalRoll"),
@@ -62,72 +125,243 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
         total: game.i18n.localize("MOBILE_COMPANION.RollResult.Total")
       }
     });
+    this.#actionFeedbackOverlay = actionFeedbackOverlay ?? new ActionFeedbackOverlay();
   }
 
   get actorId() {
-    return this.#adapter?.actor?.id ?? null;
+    return this.#adapters.summary?.actor?.id ?? null;
+  }
+
+  get activeTab() {
+    return this.#activeTab;
   }
 
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
-    const tabs = [
-      ["main", "MOBILE_COMPANION.Tabs.Main", "fa-shield-halved", true],
-      ["attacks", "MOBILE_COMPANION.Tabs.Attacks", "fa-khanda", false],
-      ["inventory", "MOBILE_COMPANION.Tabs.Inventory", "fa-box-open", false],
-      ["skills", "MOBILE_COMPANION.Tabs.Skills", "fa-brain", false],
-      ["spells", "MOBILE_COMPANION.Tabs.Spells", "fa-fire-flame-curved", false]
-    ].map(([id, label, icon, implemented]) => ({
+    const tabs = TAB_DEFINITIONS.map(([id, label, icon]) => ({
       id,
       label: game.i18n.localize(label),
       icon,
-      implemented,
-      active: id === "main"
+      active: id === this.#activeTab,
+      badge: id === "chat" && this.#unreadChat ? this.#unreadChat : null
     }));
+    const view = Object.fromEntries(TAB_DEFINITIONS.map(([id]) => [id, id === this.#activeTab]));
 
-    if (!this.#adapter) {
-      return { ...context, error: this.#error, tabs };
-    }
+    if (!this.#adapters.summary) return { ...context, error: this.#error, tabs, view };
 
     try {
-      const summary = this.#adapter.getSummary();
-      return {
-        ...context,
-        actor: {
-          ...summary,
-          identityLabel: identityLabel(summary.identity),
-          hp: {
-            ...summary.hp,
-            percent: healthPercent(summary.hp.value, summary.hp.max)
-          },
-          saves: [
-            { id: "fort", icon: "fa-shield", label: game.i18n.localize("MOBILE_COMPANION.Saves.Fortitude"), value: signed(summary.saves.fort) },
-            { id: "ref", icon: "fa-feather-pointed", label: game.i18n.localize("MOBILE_COMPANION.Saves.Reflex"), value: signed(summary.saves.ref) },
-            { id: "will", icon: "fa-brain", label: game.i18n.localize("MOBILE_COMPANION.Saves.Will"), value: signed(summary.saves.will) }
-          ]
-        },
-        canRoll: Boolean(this.#adapter.actor.isOwner),
-        tabs
+      const summary = this.#adapters.summary.getSummary();
+      const actor = {
+        ...summary,
+        identityLabel: identityLabel(summary.identity),
+        hp: { ...summary.hp, percent: healthPercent(summary.hp.value, summary.hp.max) },
+        saves: [
+          { id: "fort", icon: "fa-shield", label: game.i18n.localize("MOBILE_COMPANION.Saves.Fortitude"), value: signed(summary.saves.fort) },
+          { id: "ref", icon: "fa-feather-pointed", label: game.i18n.localize("MOBILE_COMPANION.Saves.Reflex"), value: signed(summary.saves.ref) },
+          { id: "will", icon: "fa-brain", label: game.i18n.localize("MOBILE_COMPANION.Saves.Will"), value: signed(summary.saves.will) }
+        ]
       };
+
+      const result = {
+        ...context,
+        actor,
+        canRoll: Boolean(this.#adapters.summary.actor.isOwner),
+        tabs,
+        view,
+        sectionTitle: game.i18n.localize(`MOBILE_COMPANION.Tabs.${this.#activeTab[0].toUpperCase()}${this.#activeTab.slice(1)}`)
+      };
+      if (view.skills) result.skills = this.#skillsContext();
+      if (view.spells) result.spells = this.#spellsContext();
+      if (view.attacks) result.attacks = this.#attacksContext();
+      if (view.inventory) result.inventory = this.#inventoryContext();
+      if (view.chat) result.chat = this.#chatContext();
+      return result;
     } catch (error) {
       console.error("Mobile Companion | No se pudo preparar la vista", error);
       return {
         ...context,
         error: game.i18n.localize("MOBILE_COMPANION.Errors.UnsupportedActor"),
-        tabs
+        tabs,
+        view
       };
     }
   }
 
-  static async #onRollSave(_event, target) {
-    const saveId = target.dataset.saveId;
-    if (!this.#adapter || !saveId) return;
+  #favorites(domain) {
+    return this.#favoriteStore.list(this.actorId, domain);
+  }
 
+  #skillsContext() {
+    const all = this.#adapters.skills?.listSkills({ favorites: this.#favorites("skills") }) ?? [];
+    const items = filterRows("skills", all, this.#filters.skills);
+    return {
+      filters: withFilterButtons("skills", this.#filters.skills),
+      favorites: items.filter((item) => item.favorite),
+      items: items.filter((item) => !item.favorite),
+      count: items.length
+    };
+  }
+
+  #spellsContext() {
+    const spellbooks = this.#adapters.spells?.listSpellbooks() ?? [];
+    if (!spellbooks.some(({ id }) => id === this.#spellbookId)) this.#spellbookId = spellbooks[0]?.id ?? null;
+    const books = spellbooks.map((book) => ({ ...book, active: book.id === this.#spellbookId }));
+    const all = this.#adapters.spells?.listSpells({
+      spellbookId: this.#spellbookId,
+      favorites: this.#favorites("spells")
+    }) ?? [];
+    const items = filterRows("spells", all, this.#filters.spells);
+    return {
+      spellbooks: books,
+      slots: this.#adapters.spells?.getSlotSummary(this.#spellbookId) ?? [],
+      filters: withFilterButtons("spells", this.#filters.spells),
+      favorites: items.filter((item) => item.favorite),
+      levels: groupByLevel(items.filter((item) => !item.favorite)),
+      count: items.length
+    };
+  }
+
+  #attacksContext() {
+    const all = this.#adapters.attacks?.listAttacks({ favorites: this.#favorites("attacks") }) ?? [];
+    const items = filterRows("attacks", all, this.#filters.attacks);
+    return {
+      filters: withFilterButtons("attacks", this.#filters.attacks),
+      favorites: items.filter((item) => item.favorite),
+      weapons: items.filter((item) => !item.favorite && item.type === "weapon"),
+      special: items.filter((item) => !item.favorite && item.type === "special"),
+      count: items.length
+    };
+  }
+
+  #inventoryContext() {
+    const all = this.#adapters.inventory?.listItems() ?? [];
+    const items = filterRows("inventory", all, this.#filters.inventory);
+    return {
+      ...this.#adapters.inventory?.getSummary(),
+      filters: withFilterButtons("inventory", this.#filters.inventory),
+      equipped: items.filter((item) => item.equipped && !item.nested),
+      backpack: items.filter((item) => !item.equipped || item.nested),
+      count: items.length
+    };
+  }
+
+  #chatContext() {
+    const all = this.#adapters.chat?.listMessages() ?? [];
+    return {
+      filters: withFilterButtons("chat", this.#filters.chat),
+      messages: filterRows("chat", all, this.#filters.chat),
+      count: all.length
+    };
+  }
+
+  _onRender(context, options) {
+    super._onRender?.(context, options);
+    const root = this.element;
+    root?.querySelectorAll?.("[data-mc-search]").forEach((input) => {
+      input.addEventListener("input", () => this.#applySearch(input.dataset.mcSearch, input.value));
+    });
+    if (this.#activeTab === "chat") {
+      const stream = root?.querySelector?.(".mc-chat-stream");
+      if (stream) stream.scrollTop = this.#chatStickToBottom ? stream.scrollHeight : this.#chatScrollTop;
+    }
+  }
+
+  #applySearch(domain, query) {
+    const normalized = normalizedText(query);
+    const root = this.element;
+    root?.querySelectorAll?.(`[data-mc-domain-row="${domain}"]`).forEach((row) => {
+      row.hidden = !normalizedText(row.dataset.search).includes(normalized);
+    });
+    root?.querySelectorAll?.(`[data-mc-domain-section="${domain}"]`).forEach((section) => {
+      section.hidden = !section.querySelector(`[data-mc-domain-row="${domain}"]:not([hidden])`);
+    });
+  }
+
+  async onChatChanged() {
+    if (this.#activeTab === "chat") {
+      const stream = this.element?.querySelector?.(".mc-chat-stream");
+      if (stream) {
+        this.#chatScrollTop = stream.scrollTop;
+        this.#chatStickToBottom = stream.scrollHeight - stream.scrollTop - stream.clientHeight <= 80;
+      }
+      if (!this.#chatStickToBottom) this.#unreadChat += 1;
+      await this.render({ force: true });
+    } else {
+      this.#unreadChat += 1;
+      await this.render({ force: true });
+    }
+  }
+
+  static async #onChangeTab(_event, target) {
+    const tabId = target.dataset.tabId;
+    if (!TAB_DEFINITIONS.some(([id]) => id === tabId)) return;
+    this.#activeTab = tabId;
+    if (tabId === "chat") {
+      this.#unreadChat = 0;
+      this.#chatStickToBottom = true;
+    }
+    await this.render({ force: true });
+  }
+
+  static async #onSetFilter(_event, target) {
+    const { domain, filter } = target.dataset;
+    if (!FILTERS[domain]?.includes(filter)) return;
+    this.#filters[domain] = filter;
+    await this.render({ force: true });
+  }
+
+  static async #onSetSpellbook(_event, target) {
+    this.#spellbookId = target.dataset.spellbookId ?? null;
+    await this.render({ force: true });
+  }
+
+  static async #onToggleFavorite(event, target) {
+    event?.stopPropagation?.();
+    await this.#favoriteStore.toggle(this.actorId, target.dataset.domain, target.dataset.favoriteId);
+    await this.render({ force: true });
+  }
+
+  static async #onRollSave(_event, target) {
+    await this.#runRoll(target, () => this.#adapters.summary?.rollSave(target.dataset.saveId));
+  }
+
+  static async #onRollSkill(_event, target) {
+    await this.#runRoll(target, () => this.#adapters.skills?.rollSkill(target.dataset.skillId));
+  }
+
+  async #runRoll(target, operation) {
+    if (!operation) return;
     target.disabled = true;
     try {
-      const result = await this.#adapter.rollSave(saveId);
+      const result = await operation();
       if (result) this.#rollResultOverlay.show(result);
     } catch (error) {
-      console.error(`Mobile Companion | Error al tirar ${saveId}`, error);
+      console.error("Mobile Companion | Error al realizar una tirada", error);
+      ui.notifications.error(error.message);
+    } finally {
+      target.disabled = false;
+    }
+  }
+
+  static async #onUseSpell(_event, target) {
+    await this.#runAction(target, () => this.#adapters.spells?.useSpell(target.dataset.itemId));
+  }
+
+  static async #onUseAttack(_event, target) {
+    await this.#runAction(target, () => this.#adapters.attacks?.useAttack(target.dataset.itemId, target.dataset.actionId));
+  }
+
+  static async #onUseItem(_event, target) {
+    await this.#runAction(target, () => this.#adapters.inventory?.useItem(target.dataset.itemId));
+  }
+
+  async #runAction(target, operation) {
+    target.disabled = true;
+    try {
+      const feedback = await operation();
+      if (feedback) this.#actionFeedbackOverlay.show(feedback);
+    } catch (error) {
+      console.error("Mobile Companion | Error al ejecutar una acción", error);
       ui.notifications.error(error.message);
     } finally {
       target.disabled = false;
@@ -136,6 +370,7 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
 
   _onClose(options) {
     this.#rollResultOverlay.destroy();
+    this.#actionFeedbackOverlay.destroy();
     return super._onClose(options);
   }
 

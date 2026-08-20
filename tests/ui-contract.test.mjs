@@ -12,14 +12,32 @@ test("la plantilla expone las tres salvaciones como acciones PF1", () => {
   assert.match(template, /data-save-id="\{\{id\}\}"/);
 });
 
-test("la navegación conserva las cinco pestañas del POC", () => {
+test("la navegación expone las seis vistas funcionales", () => {
   assert.match(template, /class="mc-tabs"/);
   assert.match(template, /\{\{#each tabs\}\}/);
+  for (const view of ["skills", "spells", "attacks", "inventory", "chat"]) {
+    assert.match(template, new RegExp(`data-view="${view}"`));
+  }
 });
 
 test("la sincronización observa Actor y cambios de asignación de usuario", () => {
   assert.match(main, /Hooks\.on\("updateActor"/);
   assert.match(main, /Hooks\.on\("updateUser"/);
+});
+
+test("las acciones se delegan en adaptadores especializados", () => {
+  for (const adapter of ["PF1SkillAdapter", "PF1SpellAdapter", "PF1AttackAdapter", "PF1InventoryAdapter", "FoundryChatAdapter"]) {
+    assert.match(main, new RegExp(adapter));
+  }
+  assert.match(template, /data-action="rollSkill"/);
+  assert.match(template, /data-action="useSpell"/);
+  assert.match(template, /data-action="useAttack"/);
+  assert.match(template, /data-action="useItem"/);
+});
+
+test("el chat nunca usa interpolación HTML sin escapar", () => {
+  assert.doesNotMatch(template, /\{\{\{\s*content\s*\}\}\}/);
+  assert.match(template, /\{\{content\}\}/);
 });
 
 test("el resultado se muestra en una capa fija sin ocupar espacio del layout", () => {

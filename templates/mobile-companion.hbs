@@ -7,7 +7,7 @@
     <i class="fa-solid fa-display" aria-hidden="true"></i>
   </button>
 
-  <main class="mc-content">
+  <main class="mc-content {{#unless view.main}}mc-content-list{{/unless}}">
     {{#if error}}
       <section class="mc-state" role="alert">
         <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
@@ -15,63 +15,178 @@
         <p>{{error}}</p>
       </section>
     {{else}}
-      <header class="mc-hero" aria-labelledby="mc-character-name">
-        <img class="mc-hero-backdrop" src="{{actor.image}}" alt="" aria-hidden="true">
-        <div class="mc-portrait-frame">
-          <img class="mc-portrait" src="{{actor.image}}" alt="{{actor.name}}">
-          <span class="mc-portrait-crest" aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></span>
-        </div>
-        <div class="mc-nameplate">
-          <h1 id="mc-character-name">{{actor.name}}</h1>
-          {{#if actor.identityLabel}}
-            <p><span></span>{{actor.identityLabel}}<span></span></p>
-          {{/if}}
-        </div>
-      </header>
-
-      <section class="mc-vitals" aria-label="{{localize "MOBILE_COMPANION.Sections.Vitals"}}">
-        <article class="mc-stat mc-ac">
-          <h2>{{localize "MOBILE_COMPANION.Stats.AC"}}</h2>
-          <strong aria-label="{{localize "MOBILE_COMPANION.Stats.AC"}} {{actor.ac}}">{{actor.ac}}</strong>
-          <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
-        </article>
-
-        <article class="mc-stat mc-health">
-          <h2>{{localize "MOBILE_COMPANION.Stats.Health"}}</h2>
-          <p><strong>{{actor.hp.value}}</strong><span>/ {{actor.hp.max}}</span></p>
-          <div class="mc-health-bar" role="progressbar" aria-valuemin="0" aria-valuemax="{{actor.hp.max}}" aria-valuenow="{{actor.hp.value}}">
-            <span style="width: {{actor.hp.percent}}%"></span>
+      {{#if view.main}}
+        <header class="mc-hero" aria-labelledby="mc-character-name">
+          <img class="mc-hero-backdrop" src="{{actor.image}}" alt="" aria-hidden="true">
+          <div class="mc-portrait-frame">
+            <img class="mc-portrait" src="{{actor.image}}" alt="{{actor.name}}">
+            <span class="mc-portrait-crest" aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></span>
           </div>
-        </article>
-      </section>
+          <div class="mc-nameplate">
+            <h1 id="mc-character-name">{{actor.name}}</h1>
+            {{#if actor.identityLabel}}<p><span></span>{{actor.identityLabel}}<span></span></p>{{/if}}
+          </div>
+        </header>
 
-      <section class="mc-saves" aria-labelledby="mc-saves-heading">
-        <div class="mc-section-title">
-          <span></span><h2 id="mc-saves-heading">{{localize "MOBILE_COMPANION.Sections.Saves"}}</h2><span></span>
-        </div>
-        <div class="mc-save-grid">
-          {{#each actor.saves}}
-            <button type="button" data-action="rollSave" data-save-id="{{id}}" aria-label="{{localize "MOBILE_COMPANION.Actions.Roll"}} {{label}} {{value}}" {{#unless ../canRoll}}disabled{{/unless}}>
-              <span class="mc-save-label">{{label}}</span>
-              <strong>{{value}}</strong>
-              <small aria-hidden="true"><i class="fa-solid {{icon}}"></i></small>
-            </button>
+        <section class="mc-vitals" aria-label="{{localize "MOBILE_COMPANION.Sections.Vitals"}}">
+          <article class="mc-stat mc-ac">
+            <h2>{{localize "MOBILE_COMPANION.Stats.AC"}}</h2>
+            <strong aria-label="{{localize "MOBILE_COMPANION.Stats.AC"}} {{actor.ac}}">{{actor.ac}}</strong>
+            <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+          </article>
+          <article class="mc-stat mc-health">
+            <h2>{{localize "MOBILE_COMPANION.Stats.Health"}}</h2>
+            <p><strong>{{actor.hp.value}}</strong><span>/ {{actor.hp.max}}</span></p>
+            <div class="mc-health-bar" role="progressbar" aria-valuemin="0" aria-valuemax="{{actor.hp.max}}" aria-valuenow="{{actor.hp.value}}">
+              <span style="width: {{actor.hp.percent}}%"></span>
+            </div>
+          </article>
+        </section>
+
+        <section class="mc-saves" aria-labelledby="mc-saves-heading">
+          <div class="mc-section-title"><span></span><h2 id="mc-saves-heading">{{localize "MOBILE_COMPANION.Sections.Saves"}}</h2><span></span></div>
+          <div class="mc-save-grid">
+            {{#each actor.saves}}
+              <button type="button" data-action="rollSave" data-save-id="{{id}}" aria-label="{{localize "MOBILE_COMPANION.Actions.Roll"}} {{label}} {{value}}" {{#unless ../canRoll}}disabled{{/unless}}>
+                <span class="mc-save-label">{{label}}</span><strong>{{value}}</strong><small aria-hidden="true"><i class="fa-solid {{icon}}"></i></small>
+              </button>
+            {{/each}}
+          </div>
+        </section>
+      {{else}}
+        <header class="mc-list-header">
+          <img src="{{actor.image}}" alt="{{actor.name}}">
+          <div><strong>{{actor.name}}</strong><span>{{actor.identityLabel}}</span></div>
+          <h1>{{sectionTitle}}</h1>
+        </header>
+      {{/if}}
+
+      {{#if view.skills}}
+        <section class="mc-list-view" data-view="skills" aria-labelledby="mc-skills-title">
+          <h2 id="mc-skills-title" class="mc-visually-hidden">{{localize "MOBILE_COMPANION.Tabs.Skills"}}</h2>
+          <label class="mc-search"><i class="fa-solid fa-magnifying-glass"></i><input type="search" data-mc-search="skills" placeholder="{{localize "MOBILE_COMPANION.Search.Skills"}}"></label>
+          <div class="mc-filter-bar" role="group" aria-label="{{localize "MOBILE_COMPANION.Sections.Filters"}}">
+            {{#each skills.filters}}<button type="button" class="{{#if active}}is-active{{/if}}" data-action="setFilter" data-domain="skills" data-filter="{{id}}">{{label}}</button>{{/each}}
+          </div>
+          {{#if skills.favorites}}
+            <section class="mc-list-section" data-mc-domain-section="skills"><h3><i class="fa-solid fa-star"></i>{{localize "MOBILE_COMPANION.Sections.Favorites"}}</h3>
+              {{#each skills.favorites}}
+                <article class="mc-list-row mc-skill-row" data-mc-domain-row="skills" data-search="{{name}} {{ability}}">
+                  <button class="mc-favorite is-active" type="button" data-action="toggleFavorite" data-domain="skills" data-favorite-id="{{id}}" aria-label="{{localize "MOBILE_COMPANION.Actions.RemoveFavorite"}}"><i class="fa-solid fa-star"></i></button>
+                  <button class="mc-row-action" type="button" data-action="rollSkill" data-skill-id="{{id}}"><span class="mc-row-copy"><strong>{{name}}</strong><small>{{ability}} · {{localize "MOBILE_COMPANION.Skills.Ranks"}} {{ranks}}{{#if trainedOnly}} · {{localize "MOBILE_COMPANION.Skills.TrainedOnly"}}{{/if}}{{#if armorCheckPenalty}} · ACP{{/if}}</small></span><b>{{totalLabel}}</b></button>
+                </article>
+              {{/each}}
+            </section>
+          {{/if}}
+          <section class="mc-list-section" data-mc-domain-section="skills"><h3>{{localize "MOBILE_COMPANION.Sections.AllSkills"}} <span>{{skills.count}}</span></h3>
+            {{#each skills.items}}
+              <article class="mc-list-row mc-skill-row" data-mc-domain-row="skills" data-search="{{name}} {{ability}}">
+                <button class="mc-favorite" type="button" data-action="toggleFavorite" data-domain="skills" data-favorite-id="{{id}}" aria-label="{{localize "MOBILE_COMPANION.Actions.AddFavorite"}}"><i class="fa-regular fa-star"></i></button>
+                <button class="mc-row-action" type="button" data-action="rollSkill" data-skill-id="{{id}}"><span class="mc-row-copy"><strong>{{name}}</strong><small>{{ability}} · {{localize "MOBILE_COMPANION.Skills.Ranks"}} {{ranks}}{{#if trainedOnly}} · {{localize "MOBILE_COMPANION.Skills.TrainedOnly"}}{{/if}}{{#if armorCheckPenalty}} · ACP{{/if}}</small></span><b>{{totalLabel}}</b></button>
+              </article>
+            {{/each}}
+          </section>
+        </section>
+      {{/if}}
+
+      {{#if view.spells}}
+        <section class="mc-list-view" data-view="spells" aria-labelledby="mc-spells-title">
+          <h2 id="mc-spells-title" class="mc-visually-hidden">{{localize "MOBILE_COMPANION.Tabs.Spells"}}</h2>
+          <div class="mc-book-tabs" role="tablist">
+            {{#each spells.spellbooks}}<button type="button" role="tab" aria-selected="{{active}}" class="{{#if active}}is-active{{/if}}" data-action="setSpellbook" data-spellbook-id="{{id}}">{{name}}</button>{{/each}}
+          </div>
+          <label class="mc-search"><i class="fa-solid fa-magnifying-glass"></i><input type="search" data-mc-search="spells" placeholder="{{localize "MOBILE_COMPANION.Search.Spells"}}"></label>
+          <div class="mc-filter-bar" role="group">{{#each spells.filters}}<button type="button" class="{{#if active}}is-active{{/if}}" data-action="setFilter" data-domain="spells" data-filter="{{id}}">{{label}}</button>{{/each}}</div>
+          {{#if spells.slots}}<div class="mc-slots" aria-label="{{localize "MOBILE_COMPANION.Spells.Slots"}}">{{#each spells.slots}}<span><small>{{level}}</small><strong>{{label}}</strong></span>{{/each}}</div>{{/if}}
+          {{#if spells.favorites}}
+            <section class="mc-list-section" data-mc-domain-section="spells"><h3><i class="fa-solid fa-star"></i>{{localize "MOBILE_COMPANION.Sections.Favorites"}}</h3>
+              {{#each spells.favorites}}
+                <article class="mc-list-row mc-spell-row is-{{state}}" data-mc-domain-row="spells" data-search="{{name}} {{school}}">
+                  <button class="mc-favorite is-active" type="button" data-action="toggleFavorite" data-domain="spells" data-favorite-id="{{id}}"><i class="fa-solid fa-star"></i></button>
+                  <button class="mc-row-action" type="button" data-action="useSpell" data-item-id="{{itemId}}" {{#unless castable}}disabled{{/unless}}><span class="mc-row-copy"><strong>{{name}}</strong><small>{{school}} · {{stateLabel}} · {{resources.label}}</small></span><b class="mc-level-badge">{{level}}</b></button>
+                </article>
+              {{/each}}
+            </section>
+          {{/if}}
+          {{#each spells.levels}}
+            <section class="mc-list-section" data-mc-domain-section="spells"><h3>{{label}}</h3>
+              {{#each items}}
+                <article class="mc-list-row mc-spell-row is-{{state}}" data-mc-domain-row="spells" data-search="{{name}} {{school}}">
+                  <button class="mc-favorite" type="button" data-action="toggleFavorite" data-domain="spells" data-favorite-id="{{id}}"><i class="fa-regular fa-star"></i></button>
+                  <button class="mc-row-action" type="button" data-action="useSpell" data-item-id="{{itemId}}" {{#unless castable}}disabled{{/unless}}><span class="mc-row-copy"><strong>{{name}}</strong><small>{{school}} · {{stateLabel}} · {{resources.label}}</small></span><b class="mc-level-badge">{{level}}</b></button>
+                </article>
+              {{/each}}
+            </section>
           {{/each}}
-        </div>
-      </section>
+        </section>
+      {{/if}}
+
+      {{#if view.attacks}}
+        <section class="mc-list-view" data-view="attacks" aria-labelledby="mc-attacks-title">
+          <h2 id="mc-attacks-title" class="mc-visually-hidden">{{localize "MOBILE_COMPANION.Tabs.Attacks"}}</h2>
+          <label class="mc-search"><i class="fa-solid fa-magnifying-glass"></i><input type="search" data-mc-search="attacks" placeholder="{{localize "MOBILE_COMPANION.Search.Attacks"}}"></label>
+          <div class="mc-filter-bar" role="group">{{#each attacks.filters}}<button type="button" class="{{#if active}}is-active{{/if}}" data-action="setFilter" data-domain="attacks" data-filter="{{id}}">{{label}}</button>{{/each}}</div>
+          {{#if attacks.favorites}}<section class="mc-list-section" data-mc-domain-section="attacks"><h3><i class="fa-solid fa-star"></i>{{localize "MOBILE_COMPANION.Sections.Favorites"}}</h3>{{#each attacks.favorites}}
+            <article class="mc-list-row mc-attack-row" data-mc-domain-row="attacks" data-search="{{name}} {{typeLabel}} {{range}}"><button class="mc-favorite is-active" type="button" data-action="toggleFavorite" data-domain="attacks" data-favorite-id="{{id}}"><i class="fa-solid fa-star"></i></button><button class="mc-row-action" type="button" data-action="useAttack" data-item-id="{{itemId}}" data-action-id="{{actionId}}" {{#unless usable}}disabled{{/unless}}><span class="mc-row-copy"><strong>{{name}}</strong><small>{{typeLabel}}{{#if range}} · {{range}}{{/if}}{{#if damage}} · {{damage}}{{/if}}</small></span><b><i class="fa-solid fa-dice-d20"></i></b></button></article>
+          {{/each}}</section>{{/if}}
+          {{#if attacks.weapons}}<section class="mc-list-section" data-mc-domain-section="attacks"><h3>{{localize "MOBILE_COMPANION.Sections.WeaponAttacks"}}</h3>{{#each attacks.weapons}}
+            <article class="mc-list-row mc-attack-row" data-mc-domain-row="attacks" data-search="{{name}} {{typeLabel}} {{range}}"><button class="mc-favorite" type="button" data-action="toggleFavorite" data-domain="attacks" data-favorite-id="{{id}}"><i class="fa-regular fa-star"></i></button><button class="mc-row-action" type="button" data-action="useAttack" data-item-id="{{itemId}}" data-action-id="{{actionId}}" {{#unless usable}}disabled{{/unless}}><span class="mc-row-copy"><strong>{{name}}</strong><small>{{typeLabel}}{{#if range}} · {{range}}{{/if}}{{#if damage}} · {{damage}}{{/if}}</small></span><b><i class="fa-solid fa-dice-d20"></i></b></button></article>
+          {{/each}}</section>{{/if}}
+          {{#if attacks.special}}<section class="mc-list-section" data-mc-domain-section="attacks"><h3>{{localize "MOBILE_COMPANION.Sections.SpecialActions"}}</h3>{{#each attacks.special}}
+            <article class="mc-list-row mc-attack-row" data-mc-domain-row="attacks" data-search="{{name}} {{typeLabel}}"><button class="mc-favorite" type="button" data-action="toggleFavorite" data-domain="attacks" data-favorite-id="{{id}}"><i class="fa-regular fa-star"></i></button><button class="mc-row-action" type="button" data-action="useAttack" data-item-id="{{itemId}}" data-action-id="{{actionId}}" {{#unless usable}}disabled{{/unless}}><span class="mc-row-copy"><strong>{{name}}</strong><small>{{typeLabel}}{{#if properties}} · {{properties}}{{/if}}</small></span><b><i class="fa-solid fa-bolt"></i></b></button></article>
+          {{/each}}</section>{{/if}}
+          {{#unless attacks.count}}<p class="mc-empty">{{localize "MOBILE_COMPANION.Empty.Attacks"}}</p>{{/unless}}
+        </section>
+      {{/if}}
+
+      {{#if view.inventory}}
+        <section class="mc-list-view" data-view="inventory" aria-labelledby="mc-inventory-title">
+          <h2 id="mc-inventory-title" class="mc-visually-hidden">{{localize "MOBILE_COMPANION.Tabs.Inventory"}}</h2>
+          <label class="mc-search"><i class="fa-solid fa-magnifying-glass"></i><input type="search" data-mc-search="inventory" placeholder="{{localize "MOBILE_COMPANION.Search.Inventory"}}"></label>
+          <div class="mc-filter-bar" role="group">{{#each inventory.filters}}<button type="button" class="{{#if active}}is-active{{/if}}" data-action="setFilter" data-domain="inventory" data-filter="{{id}}">{{label}}</button>{{/each}}</div>
+          <div class="mc-inventory-summary">
+            {{#if inventory.weight}}<span><i class="fa-solid fa-weight-hanging"></i><small>{{localize "MOBILE_COMPANION.Inventory.Weight"}}</small><strong>{{inventory.weight}}{{#if inventory.capacity}} / {{inventory.capacity}}{{/if}}</strong></span>{{/if}}
+            {{#if inventory.currency}}<span><i class="fa-solid fa-coins"></i><small>{{localize "MOBILE_COMPANION.Inventory.Currency"}}</small><strong>{{#each inventory.currency}}{{value}} {{id}} {{/each}}</strong></span>{{/if}}
+          </div>
+          {{#if inventory.equipped}}<section class="mc-list-section" data-mc-domain-section="inventory"><h3>{{localize "MOBILE_COMPANION.Sections.Equipped"}}</h3>{{#each inventory.equipped}}
+            <article class="mc-list-row mc-inventory-row" data-mc-domain-row="inventory" data-search="{{name}} {{typeLabel}} {{slot}}"><span class="mc-item-icon"><img src="{{image}}" alt=""></span><span class="mc-row-copy"><strong>{{name}}</strong><small>{{typeLabel}}{{#if slot}} · {{slot}}{{/if}} · {{localize "MOBILE_COMPANION.Inventory.Equipped"}}</small></span><span class="mc-item-quantity">×{{quantity}}</span>{{#if usable}}<button class="mc-use-button" type="button" data-action="useItem" data-item-id="{{itemId}}">{{localize "MOBILE_COMPANION.Actions.Use"}}</button>{{/if}}</article>
+          {{/each}}</section>{{/if}}
+          {{#if inventory.backpack}}<section class="mc-list-section" data-mc-domain-section="inventory"><h3>{{localize "MOBILE_COMPANION.Sections.Backpack"}}</h3>{{#each inventory.backpack}}
+            <article class="mc-list-row mc-inventory-row {{#if nested}}is-nested{{/if}}" data-mc-domain-row="inventory" data-search="{{name}} {{typeLabel}} {{container}}"><span class="mc-item-icon"><img src="{{image}}" alt=""></span><span class="mc-row-copy"><strong>{{name}}</strong><small>{{typeLabel}}{{#if container}} · {{container}}{{/if}}{{#if charges}} · {{charges}}{{/if}}</small></span><span class="mc-item-quantity">×{{quantity}}</span>{{#if usable}}<button class="mc-use-button" type="button" data-action="useItem" data-item-id="{{itemId}}">{{localize "MOBILE_COMPANION.Actions.Use"}}</button>{{/if}}</article>
+          {{/each}}</section>{{/if}}
+          {{#unless inventory.count}}<p class="mc-empty">{{localize "MOBILE_COMPANION.Empty.Inventory"}}</p>{{/unless}}
+        </section>
+      {{/if}}
+
+      {{#if view.chat}}
+        <section class="mc-list-view mc-chat-view" data-view="chat" aria-labelledby="mc-chat-title">
+          <h2 id="mc-chat-title" class="mc-visually-hidden">{{localize "MOBILE_COMPANION.Tabs.Chat"}}</h2>
+          <div class="mc-filter-bar" role="group">{{#each chat.filters}}<button type="button" class="{{#if active}}is-active{{/if}}" data-action="setFilter" data-domain="chat" data-filter="{{id}}">{{label}}</button>{{/each}}</div>
+          <div class="mc-chat-stream" aria-live="polite">
+            {{#each chat.messages}}
+              <article class="mc-chat-message is-{{kind}}" data-message-id="{{id}}">
+                <header><span>{{alias}}</span><time>{{timeLabel}}</time></header>
+                {{#if flavor}}<small>{{flavor}}</small>{{/if}}
+                {{#if contentVisible}}
+                  {{#if content}}<p>{{content}}</p>{{/if}}
+                  {{#if roll}}<div class="mc-chat-roll"><i class="fa-solid fa-dice-d20"></i><span>{{roll.formula}}</span><strong>{{roll.total}}</strong></div>{{/if}}
+                {{else}}<p class="mc-hidden-content"><i class="fa-solid fa-eye-slash"></i>{{localize "MOBILE_COMPANION.Chat.Hidden"}}</p>{{/if}}
+              </article>
+            {{/each}}
+          </div>
+          <p class="mc-chat-readonly"><i class="fa-solid fa-lock"></i>{{localize "MOBILE_COMPANION.Chat.ReadOnly"}}</p>
+        </section>
+      {{/if}}
     {{/if}}
   </main>
 
   <nav class="mc-tabs" aria-label="{{localize "MOBILE_COMPANION.Sections.Navigation"}}">
     {{#each tabs}}
-      <button type="button" class="{{#if active}}is-active{{/if}}" {{#unless implemented}}disabled{{/unless}} {{#if active}}aria-current="page"{{/if}} title="{{#unless implemented}}{{localize "MOBILE_COMPANION.Actions.ComingSoon"}}{{/unless}}">
-        <i class="fa-solid {{icon}}" aria-hidden="true"></i>
-        <span>{{label}}</span>
+      <button type="button" class="{{#if active}}is-active{{/if}}" data-action="changeTab" data-tab-id="{{id}}" {{#if active}}aria-current="page"{{/if}}>
+        <i class="fa-solid {{icon}}" aria-hidden="true"></i><span>{{label}}</span>{{#if badge}}<b class="mc-tab-badge">{{badge}}</b>{{/if}}
       </button>
     {{/each}}
   </nav>
 
-  <div class="mc-ornament mc-ornament-bottom" aria-hidden="true">
-    <span></span><i class="fa-solid fa-diamond"></i><span></span>
-  </div>
+  <div class="mc-ornament mc-ornament-bottom" aria-hidden="true"><span></span><i class="fa-solid fa-diamond"></i><span></span></div>
 </div>

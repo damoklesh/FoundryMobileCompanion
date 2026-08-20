@@ -2,33 +2,52 @@
   "MOBILE_COMPANION": {
     "Title": "Mobile Companion",
     "Actions": {
-      "ComingSoon": "Próximamente",
+      "AddFavorite": "Añadir a favoritos",
       "Exit": "Salir del modo móvil forzado",
-      "Roll": "Tirar"
+      "RemoveFavorite": "Quitar de favoritos",
+      "Roll": "Tirar",
+      "Use": "Usar"
     },
-    "Identity": {
-      "Level": "Nivel {level}"
+    "Attacks": { "Special": "Especial", "Weapon": "Arma" },
+    "Chat": {
+      "Hidden": "Contenido oculto por Foundry",
+      "ReadOnly": "Chat en modo lectura; envía mensajes desde la interfaz de Foundry."
+    },
+    "Empty": {
+      "Attacks": "Este personaje no tiene acciones de ataque utilizables.",
+      "Inventory": "No hay objetos que coincidan con el filtro."
     },
     "Errors": {
       "NoCharacter": "No tienes un personaje asignado. Pide al GM que asigne uno a tu usuario.",
       "NotOwner": "No tienes permisos suficientes sobre el personaje asignado.",
       "PF1Only": "Mobile Companion solo funciona con el sistema Pathfinder 1e (pf1).",
-      "UnsupportedActor": "La estructura de este Actor no coincide con PF1 v11.x. Revisa las rutas de datos en PF1Adapter."
+      "UnsupportedActor": "La estructura de este Actor no coincide con PF1 v11.x. Revisa los datos del personaje."
     },
-    "Saves": {
-      "Fortitude": "Fortaleza",
-      "Reflex": "Reflejos",
-      "Will": "Voluntad"
+    "Feedback": {
+      "AttackUsed": "PF1 ha resuelto el ataque y publicado su mensaje.",
+      "ItemUsed": "PF1 ha resuelto el uso del objeto.",
+      "SpellUsed": "PF1 ha resuelto el conjuro y publicado su mensaje."
     },
-    "RollResult": {
-      "Modifier": "Modificador",
-      "NaturalRoll": "D20",
-      "Total": "Total"
+    "Filters": {
+      "all": "Todo", "available": "Disponibles", "consumable": "Consumibles",
+      "container": "Contenedores", "equipped": "Equipado", "favorites": "Favoritos",
+      "ooc": "Fuera de personaje", "roll": "Tiradas", "special": "Especiales",
+      "trained": "Entrenadas", "weapon": "Armas", "whisper": "Susurros"
+    },
+    "Identity": { "Level": "Nivel {level}" },
+    "Inventory": { "Currency": "Monedas", "Equipped": "Equipado", "Weight": "Carga" },
+    "RollResult": { "Modifier": "Modificador", "NaturalRoll": "D20", "Total": "Total" },
+    "Saves": { "Fortitude": "Fortaleza", "Reflex": "Reflejos", "Will": "Voluntad" },
+    "Search": {
+      "Attacks": "Buscar ataques...", "Inventory": "Buscar en el inventario...",
+      "Skills": "Buscar habilidades...", "Spells": "Buscar conjuros..."
     },
     "Sections": {
-      "Navigation": "Navegación",
-      "Saves": "Salvaciones",
-      "Vitals": "Defensa y vida"
+      "AllSkills": "Todas las habilidades", "Backpack": "Mochila y contenedores",
+      "Equipped": "Equipado", "Favorites": "Favoritos", "Filters": "Filtros",
+      "Navigation": "Navegación", "Saves": "Salvaciones",
+      "SpecialActions": "Acciones especiales", "Vitals": "Defensa y vida",
+      "WeaponAttacks": "Ataques con armas"
     },
     "Settings": {
       "ForceMobile": {
@@ -36,16 +55,16 @@
         "Name": "Forzar modo móvil"
       }
     },
-    "Stats": {
-      "AC": "CA",
-      "Health": "Vida"
+    "Skills": { "Ranks": "rangos", "TrainedOnly": "solo entrenada" },
+    "Spells": {
+      "Level": "Nivel {level}", "Slots": "Espacios de conjuro",
+      "State": { "at-will": "A voluntad", "available": "Disponible", "ready": "Preparado", "used": "Gastado" },
+      "UnknownSchool": "Sin escuela"
     },
+    "Stats": { "AC": "CA", "Health": "Vida" },
     "Tabs": {
-      "Attacks": "Ataques",
-      "Inventory": "Inventario",
-      "Main": "Principal",
-      "Skills": "Habilidades",
-      "Spells": "Conjuros"
+      "Attacks": "Ataques", "Chat": "Chat", "Inventory": "Inventario",
+      "Main": "Principal", "Skills": "Habilidades", "Spells": "Conjuros"
     }
   }
 }

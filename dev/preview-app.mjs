@@ -1,0 +1,202 @@
+import { ActionFeedbackOverlay } from "../scripts/action-feedback-overlay.mjs";
+import { RollResultOverlay } from "../scripts/roll-result-overlay.mjs";
+
+const portrait = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 500'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop stop-color='%23806a4d'/%3E%3Cstop offset='1' stop-color='%2317110d'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='500' height='500' fill='url(%23g)'/%3E%3Ccircle cx='250' cy='185' r='85' fill='%2332261f'/%3E%3Cpath d='M80 500c20-145 92-220 170-220s150 75 170 220' fill='%23251c18'/%3E%3Cpath d='M135 420l115-115 115 115' fill='none' stroke='%23957a4e' stroke-width='18'/%3E%3C/svg%3E";
+
+const tabs = [
+  ["main", "Principal", "fa-shield-halved"], ["attacks", "Ataques", "fa-khanda"],
+  ["inventory", "Inventario", "fa-box-open"], ["skills", "Habilidades", "fa-brain"],
+  ["spells", "Conjuros", "fa-fire-flame-curved"], ["chat", "Chat", "fa-comments"]
+];
+
+const skills = [
+  { id: "per", name: "Percepción", ability: "SAB", ranks: 8, total: "+12", trained: true },
+  { id: "acr", name: "Acrobacias", ability: "DES", ranks: 5, total: "+9", trained: true, acp: true },
+  { id: "apr", name: "Tasación", ability: "INT", ranks: 0, total: "+4" },
+  { id: "blf", name: "Engañar", ability: "CAR", ranks: 2, total: "+6", trained: true },
+  { id: "crf.crf1", name: "Artesanía (Alquimia)", ability: "INT", ranks: 6, total: "+10", trained: true },
+  { id: "dip", name: "Diplomacia", ability: "CAR", ranks: 0, total: "+4" },
+  { id: "spl", name: "Conocimiento de conjuros", ability: "INT", ranks: 8, total: "+12", trained: true },
+  { id: "ste", name: "Sigilo", ability: "DES", ranks: 7, total: "+11", trained: true, acp: true }
+];
+
+const spells = {
+  primary: [
+    { id: "magic-missile", name: "Proyectil mágico", school: "Evocación", level: 1, state: "ready", stateLabel: "Preparado", uses: "3/3", castable: true },
+    { id: "ray-frost", name: "Rayo de escarcha", school: "Evocación", level: 0, state: "ready", stateLabel: "Preparado", uses: "1/1", castable: true },
+    { id: "invisibility", name: "Invisibilidad", school: "Ilusión", level: 2, state: "used", stateLabel: "Gastado", uses: "0/1", castable: false },
+    { id: "fly", name: "Volar", school: "Transmutación", level: 3, state: "ready", stateLabel: "Preparado", uses: "1/2", castable: true }
+  ],
+  secondary: [
+    { id: "guidance", name: "Orientación divina", school: "Adivinación", level: 0, state: "at-will", stateLabel: "A voluntad", uses: "A voluntad", castable: true },
+    { id: "bless", name: "Bendecir", school: "Encantamiento", level: 1, state: "available", stateLabel: "Disponible", uses: "2/2", castable: true },
+    { id: "cure", name: "Curar heridas leves", school: "Conjuración", level: 1, state: "ready", stateLabel: "Preparado", uses: "1/2", castable: true }
+  ]
+};
+
+const attacks = [
+  { id: "rapier:attack", name: "Estoque +1 ágil", type: "weapon", typeLabel: "Arma", range: "Cuerpo a cuerpo", damage: "1d6 perforante", icon: "fa-dice-d20" },
+  { id: "shortbow:attack", name: "Arco corto", type: "weapon", typeLabel: "Arma", range: "60 ft", damage: "1d6 perforante", icon: "fa-dice-d20" },
+  { id: "sneak:attack", name: "Ataque furtivo", type: "special", typeLabel: "Especial", range: "Alcance", damage: "+4d6", icon: "fa-bolt" }
+];
+
+const inventory = [
+  { id: "rapier", name: "Estoque +1 ágil", type: "Arma", category: "equipped", equipped: true, quantity: 1, icon: "fa-khanda" },
+  { id: "buckler", name: "Rodela", type: "Escudo", category: "equipped", equipped: true, quantity: 1, icon: "fa-shield" },
+  { id: "haversack", name: "Mochila práctica", type: "Contenedor", category: "container", quantity: 1, icon: "fa-suitcase", container: true },
+  { id: "dagger", name: "Daga", type: "Arma", category: "backpack", quantity: 2, icon: "fa-khanda", nested: true, parent: "Mochila práctica" },
+  { id: "potion", name: "Poción de curar heridas", type: "Consumible", category: "consumable", quantity: 3, icon: "fa-flask", usable: true },
+  { id: "rope", name: "Cuerda de seda", type: "Equipo", category: "backpack", quantity: 1, icon: "fa-link" }
+];
+
+const messages = [
+  { id: "m1", alias: "Darius", time: "20:41", kind: "message", content: "Vigilaré la puerta norte." },
+  { id: "m2", alias: "Rabirus", time: "20:42", kind: "roll", flavor: "Prueba de Percepción", formula: "1d20 + 12", total: 27 },
+  { id: "m3", alias: "GM", time: "20:43", kind: "ooc", content: "La sesión termina a las 23:00." },
+  { id: "m4", alias: "GM → Darius", time: "20:44", kind: "whisper", content: "Oyes pasos detrás del muro." },
+  { id: "m5", alias: "GM", time: "20:45", kind: "whisper", hidden: true }
+];
+
+const state = {
+  tab: new URLSearchParams(location.search).get("tab") || "main",
+  filters: { skills: "all", spells: "all", attacks: "all", inventory: "all", chat: "all" },
+  spellbook: "primary",
+  favorites: { skills: new Set(["per"]), spells: new Set(["magic-missile"]), attacks: new Set(["rapier:attack"]) }
+};
+
+const params = new URLSearchParams(location.search);
+const naturalRoll = Number(params.get("naturalRoll")) || 14;
+const duration = Number(params.get("duration")) || 1800;
+const rollOverlay = new RollResultOverlay({ duration, labels: { naturalRoll: "D20", modifier: "Modificador", total: "Total" } });
+const actionOverlay = new ActionFeedbackOverlay({ duration });
+const shell = document.querySelector("#preview-shell");
+
+function escape(value) {
+  return String(value ?? "").replace(/[&<>"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[character]);
+}
+
+function header(title) {
+  return `<header class="mc-list-header"><img src="${portrait}" alt="Thorgar Ironwolf"><div><strong>Thorgar Ironwolf</strong><span>Humano · Guerrero 8</span></div><h1>${title}</h1></header>`;
+}
+
+function search(domain, placeholder) {
+  return `<label class="mc-search"><i class="fa-solid fa-magnifying-glass"></i><input type="search" data-mc-search="${domain}" placeholder="${placeholder}"></label>`;
+}
+
+function filters(domain, definitions) {
+  return `<div class="mc-filter-bar" role="group">${definitions.map(([id, label]) => `<button type="button" class="${state.filters[domain] === id ? "is-active" : ""}" data-preview-filter="${domain}" data-filter="${id}">${label}</button>`).join("")}</div>`;
+}
+
+function section(domain, title, rows) {
+  if (!rows) return "";
+  return `<section class="mc-list-section" data-mc-domain-section="${domain}"><h3>${title}</h3>${rows}</section>`;
+}
+
+function favoriteButton(domain, id) {
+  const favorite = state.favorites[domain].has(id);
+  return `<button class="mc-favorite ${favorite ? "is-active" : ""}" type="button" data-preview-favorite="${domain}" data-favorite-id="${id}" aria-label="${favorite ? "Quitar de favoritos" : "Añadir a favoritos"}"><i class="${favorite ? "fa-solid" : "fa-regular"} fa-star"></i></button>`;
+}
+
+function mainView() {
+  return `<header class="mc-hero" aria-labelledby="preview-character-name"><img class="mc-hero-backdrop" alt="" src="${portrait}"><div class="mc-portrait-frame"><img class="mc-portrait" alt="Thorgar Ironwolf" src="${portrait}"><span class="mc-portrait-crest"><i class="fa-solid fa-shield-halved"></i></span></div><div class="mc-nameplate"><h1 id="preview-character-name">Thorgar Ironwolf</h1><p><span></span>Humano · Guerrero 8<span></span></p></div></header>
+    <section class="mc-vitals" aria-label="Defensa y vida"><article class="mc-stat mc-ac"><h2>CA</h2><strong>21</strong><i class="fa-solid fa-shield-halved"></i></article><article class="mc-stat mc-health"><h2>Vida</h2><p><strong>34</strong><span>/ 42</span></p><div class="mc-health-bar" role="progressbar" aria-valuemin="0" aria-valuemax="42" aria-valuenow="34"><span style="width:81%"></span></div></article></section>
+    <section class="mc-saves" aria-labelledby="preview-saves-heading"><div class="mc-section-title"><span></span><h2 id="preview-saves-heading">Salvaciones</h2><span></span></div><div class="mc-save-grid">${[["Fortaleza",8,"fa-shield"],["Reflejos",5,"fa-feather-pointed"],["Voluntad",10,"fa-brain"]].map(([label,modifier,icon]) => `<button data-preview-roll data-label="${label}" data-modifier="${modifier}" aria-label="Tirar ${label} +${modifier}"><span class="mc-save-label">${label}</span><strong>+${modifier}</strong><small><i class="fa-solid ${icon}"></i></small></button>`).join("")}</div></section>`;
+}
+
+function skillRow(item) {
+  return `<article class="mc-list-row mc-skill-row" data-mc-domain-row="skills" data-kinds="${item.trained ? "trained" : ""}" data-search="${escape(item.name)} ${item.ability}">${favoriteButton("skills", item.id)}<button class="mc-row-action" type="button" data-preview-skill="${item.id}" data-label="${escape(item.name)}" data-modifier="${Number(item.total)}"><span class="mc-row-copy"><strong>${escape(item.name)}</strong><small>${item.ability} · rangos ${item.ranks}${item.acp ? " · ACP" : ""}</small></span><b>${item.total}</b></button></article>`;
+}
+
+function skillsView() {
+  const favorites = skills.filter((item) => state.favorites.skills.has(item.id)).map(skillRow).join("");
+  const others = skills.filter((item) => !state.favorites.skills.has(item.id)).map(skillRow).join("");
+  return `${header("Habilidades")}<section class="mc-list-view" data-view="skills">${search("skills", "Buscar habilidades...")}${filters("skills", [["all","Todo"],["trained","Entrenadas"],["favorites","Favoritos"]])}${section("skills", '<i class="fa-solid fa-star"></i> Favoritos', favorites)}${section("skills", `Todas las habilidades <span>${skills.length}</span>`, others)}</section>`;
+}
+
+function spellRow(item) {
+  return `<article class="mc-list-row mc-spell-row is-${item.state}" data-mc-domain-row="spells" data-kinds="${item.castable ? "available" : ""}" data-search="${escape(item.name)} ${escape(item.school)}">${favoriteButton("spells", item.id)}<button class="mc-row-action" type="button" data-preview-use="Conjuro" data-label="${escape(item.name)}" ${item.castable ? "" : "disabled"}><span class="mc-row-copy"><strong>${escape(item.name)}</strong><small>${escape(item.school)} · ${item.stateLabel} · ${item.uses}</small></span><b class="mc-level-badge">${item.level}</b></button></article>`;
+}
+
+function spellsView() {
+  const items = spells[state.spellbook];
+  const favorites = items.filter((item) => state.favorites.spells.has(item.id)).map(spellRow).join("");
+  const levels = [...new Set(items.filter((item) => !state.favorites.spells.has(item.id)).map((item) => item.level))].sort().map((level) => section("spells", `Nivel ${level}`, items.filter((item) => item.level === level && !state.favorites.spells.has(item.id)).map(spellRow).join(""))).join("");
+  return `${header("Conjuros")}<section class="mc-list-view" data-view="spells"><div class="mc-book-tabs" role="tablist"><button role="tab" aria-selected="${state.spellbook === "primary"}" class="${state.spellbook === "primary" ? "is-active" : ""}" data-preview-book="primary">Mago</button><button role="tab" aria-selected="${state.spellbook === "secondary"}" class="${state.spellbook === "secondary" ? "is-active" : ""}" data-preview-book="secondary">Clérigo</button></div>${search("spells", "Buscar conjuros...")}${filters("spells", [["all","Todo"],["available","Disponibles"],["favorites","Favoritos"]])}<div class="mc-slots" aria-label="Espacios de conjuro">${[0,1,2,3].map((level) => `<span><small>${level}</small><strong>${level ? `${4-level}/${5-level}` : "4/4"}</strong></span>`).join("")}</div>${section("spells", '<i class="fa-solid fa-star"></i> Favoritos', favorites)}${levels}</section>`;
+}
+
+function attackRow(item) {
+  return `<article class="mc-list-row mc-attack-row" data-mc-domain-row="attacks" data-kinds="${item.type}" data-search="${escape(item.name)} ${item.typeLabel}">${favoriteButton("attacks", item.id)}<button class="mc-row-action" type="button" data-preview-use="Ataque" data-label="${escape(item.name)}"><span class="mc-row-copy"><strong>${escape(item.name)}</strong><small>${item.typeLabel} · ${item.range} · ${item.damage}</small></span><b><i class="fa-solid ${item.icon}"></i></b></button></article>`;
+}
+
+function attacksView() {
+  const favorites = attacks.filter((item) => state.favorites.attacks.has(item.id)).map(attackRow).join("");
+  return `${header("Ataques")}<section class="mc-list-view" data-view="attacks">${search("attacks", "Buscar ataques...")}${filters("attacks", [["all","Todo"],["weapon","Armas"],["special","Especiales"],["favorites","Favoritos"]])}${section("attacks", '<i class="fa-solid fa-star"></i> Favoritos', favorites)}${section("attacks", "Ataques con armas", attacks.filter((item) => item.type === "weapon" && !state.favorites.attacks.has(item.id)).map(attackRow).join(""))}${section("attacks", "Acciones especiales", attacks.filter((item) => item.type === "special").map(attackRow).join(""))}</section>`;
+}
+
+function inventoryRow(item) {
+  return `<article class="mc-list-row mc-inventory-row ${item.nested ? "is-nested" : ""}" data-mc-domain-row="inventory" data-kinds="${item.category}${item.equipped ? " equipped" : ""}" data-search="${escape(item.name)} ${item.type}"><span class="mc-item-icon"><i class="fa-solid ${item.icon}"></i></span><span class="mc-row-copy"><strong>${escape(item.name)}</strong><small>${item.type}${item.parent ? ` · ${item.parent}` : ""}</small></span><span class="mc-item-quantity">×${item.quantity}</span>${item.usable ? `<button class="mc-use-button" data-preview-use="Objeto" data-label="${escape(item.name)}">Usar</button>` : ""}</article>`;
+}
+
+function inventoryView() {
+  return `${header("Inventario")}<section class="mc-list-view" data-view="inventory">${search("inventory", "Buscar en el inventario...")}${filters("inventory", [["all","Todo"],["equipped","Equipado"],["consumable","Consumibles"],["container","Contenedores"]])}<div class="mc-inventory-summary"><span><i class="fa-solid fa-weight-hanging"></i><small>Carga</small><strong>38 / 100</strong></span><span><i class="fa-solid fa-coins"></i><small>Monedas</small><strong>125 po · 8 pp</strong></span></div>${section("inventory", "Equipado", inventory.filter((item) => item.equipped).map(inventoryRow).join(""))}${section("inventory", "Mochila y contenedores", inventory.filter((item) => !item.equipped).map(inventoryRow).join(""))}</section>`;
+}
+
+function chatView() {
+  const rows = messages.map((message) => `<article class="mc-chat-message is-${message.kind}" data-chat-kind="${message.kind}" data-message-id="${message.id}"><header><span>${escape(message.alias)}</span><time>${message.time}</time></header>${message.flavor ? `<small>${escape(message.flavor)}</small>` : ""}${message.hidden ? '<p class="mc-hidden-content"><i class="fa-solid fa-eye-slash"></i>Contenido oculto por Foundry</p>' : message.content ? `<p>${escape(message.content)}</p>` : ""}${message.total ? `<div class="mc-chat-roll"><i class="fa-solid fa-dice-d20"></i><span>${message.formula}</span><strong>${message.total}</strong></div>` : ""}</article>`).join("");
+  return `${header("Chat")}<section class="mc-list-view mc-chat-view" data-view="chat">${filters("chat", [["all","Todo"],["roll","Tiradas"],["ooc","Fuera de personaje"],["whisper","Susurros"]])}<div class="mc-chat-stream" aria-live="polite">${rows}</div><p class="mc-chat-readonly"><i class="fa-solid fa-lock"></i>Chat en modo lectura; envía mensajes desde Foundry.</p></section>`;
+}
+
+function render() {
+  const view = ({ main: mainView, skills: skillsView, spells: spellsView, attacks: attacksView, inventory: inventoryView, chat: chatView })[state.tab] ?? mainView;
+  shell.innerHTML = `<div class="mc-ornament mc-ornament-top"><span></span><i class="fa-solid fa-diamond"></i><span></span></div><main class="mc-content ${state.tab === "main" ? "" : "mc-content-list"}">${view()}</main><nav class="mc-tabs" aria-label="Navegación">${tabs.map(([id,label,icon]) => `<button type="button" class="${state.tab === id ? "is-active" : ""}" data-preview-tab="${id}" ${state.tab === id ? 'aria-current="page"' : ""}><i class="fa-solid ${icon}"></i><span>${label}</span></button>`).join("")}</nav><div class="mc-ornament mc-ornament-bottom"><span></span><i class="fa-solid fa-diamond"></i><span></span></div>`;
+  applyFilter(state.tab);
+  if (state.tab === "chat") shell.querySelector(".mc-chat-stream").scrollTop = 0;
+}
+
+function applyFilter(domain) {
+  const selected = state.filters[domain] ?? "all";
+  shell.querySelectorAll(`[data-mc-domain-row="${domain}"]`).forEach((row) => {
+    const favoriteId = row.querySelector("[data-favorite-id]")?.dataset.favoriteId;
+    const isFavorite = favoriteId ? state.favorites[domain]?.has(favoriteId) : false;
+    row.hidden = selected !== "all" && (selected === "favorites" ? !isFavorite : !row.dataset.kinds?.split(" ").includes(selected));
+  });
+  shell.querySelectorAll(`[data-mc-domain-section="${domain}"]`).forEach((sectionElement) => {
+    sectionElement.hidden = !sectionElement.querySelector(`[data-mc-domain-row="${domain}"]:not([hidden])`);
+  });
+  if (domain === "chat") shell.querySelectorAll("[data-chat-kind]").forEach((message) => { message.hidden = selected !== "all" && message.dataset.chatKind !== selected; });
+}
+
+shell.addEventListener("click", (event) => {
+  const target = event.target.closest("button");
+  if (!target) return;
+  if (target.dataset.previewTab) { state.tab = target.dataset.previewTab; render(); return; }
+  if (target.dataset.previewFilter) { state.filters[target.dataset.previewFilter] = target.dataset.filter; render(); return; }
+  if (target.dataset.previewBook) { state.spellbook = target.dataset.previewBook; render(); return; }
+  if (target.dataset.previewFavorite) {
+    const set = state.favorites[target.dataset.previewFavorite];
+    set.has(target.dataset.favoriteId) ? set.delete(target.dataset.favoriteId) : set.add(target.dataset.favoriteId);
+    render(); return;
+  }
+  if ("previewRoll" in target.dataset || target.dataset.previewSkill) {
+    const modifier = Number(target.dataset.modifier);
+    rollOverlay.show({ label: target.dataset.label, naturalRoll, modifier, total: naturalRoll + modifier });
+    return;
+  }
+  if (target.dataset.previewUse) actionOverlay.show({ label: target.dataset.label, detail: `${target.dataset.previewUse} resuelto por PF1.` });
+});
+
+shell.addEventListener("input", (event) => {
+  const input = event.target.closest("[data-mc-search]");
+  if (!input) return;
+  const query = input.value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const domain = input.dataset.mcSearch;
+  shell.querySelectorAll(`[data-mc-domain-row="${domain}"]`).forEach((row) => {
+    const text = row.dataset.search.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    row.hidden = !text.includes(query);
+  });
+  shell.querySelectorAll(`[data-mc-domain-section="${domain}"]`).forEach((sectionElement) => {
+    sectionElement.hidden = !sectionElement.querySelector(`[data-mc-domain-row="${domain}"]:not([hidden])`);
+  });
+});
+
+render();

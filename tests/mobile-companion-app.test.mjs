@@ -6,6 +6,7 @@ globalThis.foundry = {
     api: {
       ApplicationV2: class {
         constructor() {}
+        async render() {}
         async _prepareContext() {
           return {};
         }
@@ -66,8 +67,9 @@ test("prepara el contexto completo mostrado por la pantalla Principal", async ()
   assert.equal(context.actor.identityLabel, "Humano · Guerrero 8");
   assert.equal(context.actor.hp.percent, 81);
   assert.deepEqual(context.actor.saves.map(({ value }) => value), ["+8", "+5", "+10"]);
-  assert.equal(context.tabs.length, 5);
-  assert.equal(context.tabs.filter(({ implemented }) => implemented).length, 1);
+  assert.equal(context.tabs.length, 6);
+  assert.equal(context.tabs.every(({ active }) => typeof active === "boolean"), true);
+  assert.equal(context.view.main, true);
 });
 
 test("muestra en el overlay el RollResult devuelto por el adaptador", async () => {
@@ -137,4 +139,33 @@ test("destruye cualquier overlay activo al cerrar la aplicación", () => {
   app._onClose({});
 
   assert.equal(destroyed, true);
+});
+
+test("cambia a Habilidades y prepara su vista mediante PF1SkillAdapter", async () => {
+  const summary = adapterFixture();
+  const calls = [];
+  const skillResult = { label: "Perception", naturalRoll: 17, modifier: 12, total: 29 };
+  const app = new MobileCompanionApp({
+    adapters: {
+      summary,
+      skills: {
+        listSkills: ({ favorites }) => {
+          calls.push(favorites);
+          return [{ id: "per", name: "Perception", total: 12, totalLabel: "+12", ranks: 8, favorite: true }];
+        },
+        rollSkill: async () => skillResult
+      }
+    },
+    favoriteStore: { list: () => ["per"], toggle: async () => true },
+    rollResultOverlay: { show: () => {}, destroy: () => {} },
+    actionFeedbackOverlay: { show: () => {}, destroy: () => {} }
+  });
+
+  await MobileCompanionApp.DEFAULT_OPTIONS.actions.changeTab.call(app, {}, { dataset: { tabId: "skills" } });
+  const context = await app._prepareContext({});
+
+  assert.equal(app.activeTab, "skills");
+  assert.equal(context.view.skills, true);
+  assert.equal(context.skills.favorites[0].id, "per");
+  assert.deepEqual(calls, [["per"]]);
 });

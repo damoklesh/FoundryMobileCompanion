@@ -1,3 +1,5 @@
+import { extractD20RollResult } from "./adapters/pf1-roll-result.mjs";
+
 const SAVE_IDS = new Set(["fort", "ref", "will"]);
 const SAVE_LABELS = Object.freeze({
   fort: ["MOBILE_COMPANION.Saves.Fortitude", "Fortitude"],
@@ -87,22 +89,6 @@ export class PF1Adapter {
       throw new RangeError(`Salvación PF1 no válida: ${saveId}`);
     }
 
-    const roll = result?.rolls?.[0];
-    const naturalRoll = Number(roll?.d20?.total);
-    const modifier = Number(roll?.bonus);
-    const total = Number(roll?.total);
-
-    if (!roll || ![naturalRoll, modifier, total].every(Number.isFinite)) {
-      throw new TypeError(
-        "PF1 no devolvió un ChatMessage con un D20RollPF evaluado en rolls[0]."
-      );
-    }
-
-    return {
-      label: saveLabel(saveId),
-      naturalRoll,
-      modifier,
-      total
-    };
+    return extractD20RollResult(result, saveLabel(saveId));
   }
 }

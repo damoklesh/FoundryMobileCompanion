@@ -10,12 +10,19 @@ Módulo mini-POC para usar Pathfinder 1e desde un teléfono sin crear un cliente
 - Tiradas de Fortaleza, Reflejos y Voluntad mediante `ActorPF.rollSavingThrow()`.
 - ChatMessage, roll mode, condiciones y notas gestionados por PF1, sin fórmulas reconstruidas.
 - Feedback local mediante `RollResultOverlay`, con d20 natural, modificador y total, sin alterar el layout.
-- Actualización de la pantalla mediante `updateActor`, sin polling ni copias persistidas.
+- Actualización de la pantalla mediante hooks de Foundry, sin polling ni copias del Actor.
 - Reacción a la reasignación o eliminación del personaje del usuario.
-- Pestaña Principal operativa y placeholders para Ataques, Inventario, Habilidades y Conjuros.
+- Seis vistas operativas: Principal, Ataques, Inventario, Habilidades, Conjuros y Chat.
+- Habilidades estándar y subhabilidades dinámicas mediante `actor.allSkills`, `getSkillInfo()` y `rollSkill()`.
+- Spellbooks reales, espacios, disponibilidad y lanzamiento mediante `ItemSpellPF.use()`.
+- Ataques de armas y acciones especiales mediante las acciones nativas de `ItemPF.use()`.
+- Inventario físico, carga, moneda, contenedores y uso explícito de consumibles; una fila normal nunca cambia el estado equipado.
+- Chat reciente de solo lectura, con filtros y protección de `visible` e `isContentVisible`.
+- Favoritos por usuario y Actor para habilidades, conjuros y ataques.
+- `ActionFeedbackOverlay` para acciones que no producen una única tirada d20 extraíble.
 - UI responsive inspirada en la maqueta medieval, con soporte para safe areas y orientación horizontal.
 
-Fuera del alcance actual: editar HP, mapa/canvas, movimiento, combate, ataques operativos, inventario operativo, habilidades, conjuros, aplicación nativa, REST, backend y WebSocket propio.
+Fuera del alcance actual: editar HP o equipamiento, mapa/canvas, movimiento táctico, gestión del combate, envío/edición de chat, aplicación nativa, REST, backend y WebSocket propio.
 
 ## Requisitos
 
@@ -100,8 +107,10 @@ Mobile Companion nunca busca otro Actor ni eleva permisos: utiliza exclusivament
 2. Selecciona el mundo e inicia sesión con el usuario del jugador.
 3. Cuando el mundo termine de cargar, Mobile Companion se abrirá automáticamente si detecta una pantalla táctil estrecha.
 4. Comprueba nombre, retrato, CA, vida y las tres salvaciones.
-5. Toca cada salvación y comprueba que el overlay temporal muestra el d20 natural, el modificador y el total.
-6. Verifica desde otro cliente que la misma tirada aparece en el chat normal de Foundry.
+5. Recorre las seis pestañas y prueba búsqueda, filtros y favoritos.
+6. Toca una salvación o habilidad y comprueba que el overlay temporal muestra el d20 natural, el modificador y el total.
+7. Usa un conjuro, ataque o consumible y verifica que PF1 publica su mensaje normal en chat.
+8. Comprueba que la pestaña Chat solo muestra contenido que Foundry permite ver y que no ofrece controles de envío.
 
 El acceso remoto, HTTPS, certificados y red deben estar configurados previamente para Foundry; este módulo no abre puertos ni crea endpoints.
 
@@ -121,9 +130,18 @@ El acceso remoto, HTTPS, certificados y red deben estar configurados previamente
 4. Inicia Foundry y confirma la versión mostrada en **Manage Modules**.
 5. Fuerza una recarga del navegador si todavía se sirve CSS antiguo.
 
-El módulo no almacena datos propios del personaje, por lo que actualizar sus archivos no modifica Actors ni el mundo.
+El módulo no modifica ni duplica datos del personaje. Solo guarda en el cliente los IDs marcados como favoritos, separados por usuario/navegador y Actor.
 
 ## Validación para desarrollo
+
+Prepara el entorno una sola vez:
+
+```powershell
+npm install
+npx playwright install chromium
+```
+
+Después ejecuta toda la validación:
 
 ```powershell
 npm run check
@@ -156,17 +174,19 @@ Playwright inicia automáticamente el servidor local de `dev/preview.html`. El p
 http://127.0.0.1:4173/dev/preview.html?naturalRoll=14&duration=5000
 ```
 
-Las capturas de referencia versionadas cubren la pantalla principal y el overlay de Fortaleza en `390 × 844` y `844 × 390`. Las pruebas funcionales cubren las tres salvaciones, valores del resultado, desaparición automática, tiradas consecutivas, centrado, z-index, ausencia de bloqueo y ausencia de desplazamientos del layout.
+Las capturas de referencia versionadas cubren las seis vistas en `390 × 844` y `844 × 390`. Las pruebas funcionales cubren navegación, búsqueda, filtros, favoritos, spellbooks, habilidades con IDs compuestos, ataques, consumibles, privacidad del chat, feedback temporal y ausencia de desplazamientos del layout.
 
 Estas pruebas aíslan la UI y la frontera PF1, pero no sustituyen una comprobación final dentro de un mundo real: la creación efectiva del `ChatMessage` debe validarse con Foundry v13 y PF1 v11.11 antes de publicar una versión.
 
 ## Prueba funcional recomendada
 
 1. Confirmar las rutas con un Actor real en PF1 v11.11.
-2. Tirar `fort`, `ref` y `will` desde el móvil y comprobar sus ChatMessage.
-3. Confirmar que cada salvación muestra el overlay correcto y que desaparece automáticamente sin mover la ficha.
-4. Cambiar los HP desde el GM y verificar la actualización sin recarga manual.
-5. Reasignar el personaje y verificar que la pantalla cambia de Actor.
-6. Probar una sesión corta mediante el acceso remoto real de la mesa.
+2. Tirar `fort`, `ref`, `will` y una habilidad con subhabilidad; comprobar sus ChatMessage y overlays.
+3. Lanzar un conjuro preparado y otro sin usos; comprobar consumo y comportamiento nativo de PF1.
+4. Ejecutar un ataque y usar un consumible; comprobar que no se reconstruyen fórmulas en el módulo.
+5. Abrir un contenedor y revisar carga/cantidad sin cambiar el estado equipado al tocar una fila.
+6. Verificar Chat con mensajes públicos, tiradas, OOC, susurros y contenido oculto.
+7. Cambiar los HP desde el GM y verificar la actualización sin recarga manual.
+8. Reasignar el personaje y probar una sesión corta mediante el acceso remoto real de la mesa.
 
-Si PF1 cambia su modelo interno, las rutas deben ajustarse únicamente en `scripts/pf1-adapter.mjs`. La aplicación y la plantilla no acceden directamente a `actor.system`.
+Si PF1 cambia su modelo interno, las rutas se ajustan en `scripts/pf1-adapter.mjs` y `scripts/adapters/`. La aplicación y la plantilla consumen DTO simples y no leen estructuras complejas de PF1.

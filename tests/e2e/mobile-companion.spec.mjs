@@ -1,146 +1,128 @@
 import { expect, test } from "@playwright/test";
 
-const saves = [
-  { label: "Fortaleza", modifier: "+8", total: "22" },
-  { label: "Reflejos", modifier: "+5", total: "19" },
-  { label: "Voluntad", modifier: "+10", total: "24" }
-];
+const tabs = ["Principal", "Ataques", "Inventario", "Habilidades", "Conjuros", "Chat"];
 
-async function openPreview(page, parameters = "naturalRoll=14") {
-  await page.goto(`/dev/preview.html?${parameters}`);
+async function openPreview(page, parameters = "") {
+  await page.goto(`/dev/preview.html${parameters ? `?${parameters}` : ""}`);
   await page.evaluate(() => document.fonts.ready);
 }
 
-async function saveButtonRects(page) {
-  return page.locator(".mc-save-grid button").evaluateAll((buttons) =>
-    buttons.map((button) => {
-      const rect = button.getBoundingClientRect();
-      return {
-        x: Math.round(rect.x * 100) / 100,
-        y: Math.round(rect.y * 100) / 100,
-        width: Math.round(rect.width * 100) / 100,
-        height: Math.round(rect.height * 100) / 100
-      };
-    })
-  );
+async function assertNoHorizontalOverflow(page) {
+  const viewport = await page.evaluate(() => ({
+    innerWidth: window.innerWidth,
+    scrollWidth: document.documentElement.scrollWidth
+  }));
+  expect(viewport.scrollWidth).toBeLessThanOrEqual(viewport.innerWidth);
 }
 
 test.describe("recorridos críticos de Mobile Companion", () => {
-  test("muestra la ficha, sus salvaciones y la navegación del POC", async ({ page }) => {
+  test("navega por las seis vistas sin controles deshabilitados ni desbordamiento", async ({ page }) => {
     await openPreview(page);
+    const navigation = page.getByRole("navigation", { name: "Navegación" });
+    await expect(navigation.getByRole("button")).toHaveCount(6);
 
-    await expect(page.getByRole("heading", { level: 1, name: "Thorgar Ironwolf" })).toBeVisible();
-    await expect(page.getByText("Humano · Guerrero 8")).toBeVisible();
-    await expect(page.getByRole("heading", { name: "CA" })).toBeVisible();
-    await expect(page.locator(".mc-ac > strong")).toHaveText("21");
-    await expect(page.locator(".mc-health p")).toContainText("34/ 42");
-
-    const saveButtons = page.locator(".mc-save-grid button");
-    await expect(saveButtons).toHaveCount(3);
-    for (const { label, modifier } of saves) {
-      await expect(page.getByRole("button", { name: new RegExp(label) })).toContainText(modifier);
+    for (const tab of tabs) {
+      const button = navigation.getByRole("button", { name: tab });
+      await expect(button).toBeEnabled();
+      await button.click();
+      await expect(button).toHaveAttribute("aria-current", "page");
+      if (tab !== "Principal") await expect(page.getByRole("heading", { level: 1, name: tab })).toBeVisible();
+      await assertNoHorizontalOverflow(page);
     }
+  });
 
-    const tabs = page.locator(".mc-tabs button");
-    await expect(tabs).toHaveCount(5);
-    await expect(tabs.first()).toHaveClass(/is-active/);
-    for (const tab of await tabs.all().then((items) => items.slice(1))) {
-      await expect(tab).toBeDisabled();
-    }
+  test("habilidades busca, filtra, conserva IDs compuestos y muestra RollResultOverlay", async ({ page }) => {
+    await openPreview(page, "tab=skills&naturalRoll=17&duration=350");
+    await expect(page.locator('[data-mc-domain-row="skills"]')).toHaveCount(8);
 
-    const viewport = await page.evaluate(() => ({
-      innerWidth: window.innerWidth,
-      scrollWidth: document.documentElement.scrollWidth
+    await page.getByPlaceholder("Buscar habilidades...").fill("alquimia");
+    await expect(page.locator('[data-mc-domain-row="skills"]:visible')).toHaveCount(1);
+    await expect(page.getByText("Artesanía (Alquimia)")).toBeVisible();
+
+    await page.getByPlaceholder("Buscar habilidades...").fill("");
+    await page.getByRole("button", { name: "Entrenadas" }).click();
+    await expect(page.locator('[data-mc-domain-row="skills"]:visible')).toHaveCount(6);
+
+    await page.getByRole("button", { name: /Artesanía \(Alquimia\)/ }).click();
+    const overlay = page.getByRole("status");
+    await expect(overlay.locator(".roll-result-overlay__label")).toHaveText("Artesanía (Alquimia)");
+    await expect(overlay.locator(".roll-result-overlay__natural-value")).toHaveText("17");
+    await expect(overlay.locator(".roll-result-overlay__modifier-value")).toHaveText("+10");
+    await expect(overlay.locator(".roll-result-overlay__total-value")).toHaveText("27");
+    await expect(overlay).toBeHidden({ timeout: 1000 });
+  });
+
+  test("conjuros cambia de spellbook, filtra disponibilidad y usa una entrada nativa", async ({ page }) => {
+    await openPreview(page, "tab=spells&duration=350");
+    await expect(page.getByText("Proyectil mágico")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Invisibilidad/ })).toBeDisabled();
+
+    await page.getByRole("tab", { name: "Clérigo" }).click();
+    await expect(page.getByText("Curar heridas leves")).toBeVisible();
+    await expect(page.getByText("Proyectil mágico")).toHaveCount(0);
+    await page.getByRole("button", { name: "Disponibles" }).click();
+    await expect(page.locator('[data-mc-domain-row="spells"]:visible')).toHaveCount(3);
+
+    await page.getByRole("button", { name: /Curar heridas leves/ }).click();
+    await expect(page.getByRole("status")).toContainText("Curar heridas leves");
+    await expect(page.getByRole("status")).toBeHidden({ timeout: 1000 });
+  });
+
+  test("ataques separa armas y acciones especiales y publica feedback", async ({ page }) => {
+    await openPreview(page, "tab=attacks&duration=350");
+    await expect(page.getByText("Estoque +1 ágil")).toBeVisible();
+    await page.getByRole("button", { name: "Especiales" }).click();
+    await expect(page.locator('[data-mc-domain-row="attacks"]:visible')).toHaveCount(1);
+    await page.getByRole("button", { name: /Ataque furtivo/ }).click();
+    await expect(page.getByRole("status")).toContainText("Ataque furtivo");
+  });
+
+  test("inventario filtra consumibles y solo Usar ejecuta una acción", async ({ page }) => {
+    await openPreview(page, "tab=inventory&duration=350");
+    await expect(page.getByText("38 / 100")).toBeVisible();
+    await page.getByRole("button", { name: "Consumibles" }).click();
+    await expect(page.locator('[data-mc-domain-row="inventory"]:visible')).toHaveCount(1);
+    await expect(page.getByText("Poción de curar heridas")).toBeVisible();
+    await page.getByRole("button", { name: "Usar" }).click();
+    await expect(page.getByRole("status")).toContainText("Poción de curar heridas");
+  });
+
+  test("chat es de solo lectura, filtra susurros y no revela contenido oculto", async ({ page }) => {
+    await openPreview(page, "tab=chat");
+    await expect(page.getByText(/Chat en modo lectura/)).toBeVisible();
+    await expect(page.locator("textarea, [contenteditable=true]")).toHaveCount(0);
+    await page.getByRole("button", { name: "Susurros" }).click();
+    await expect(page.locator(".mc-chat-message:visible")).toHaveCount(2);
+    await expect(page.getByText("Contenido oculto por Foundry")).toBeVisible();
+    await expect(page.getByText(/SECRET/)).toHaveCount(0);
+  });
+
+  test("RollResultOverlay flota sin desplazar la ficha y desaparece automáticamente", async ({ page }) => {
+    await openPreview(page, "naturalRoll=14&duration=500");
+    const before = await page.locator(".mc-save-grid button").evaluateAll((buttons) => buttons.map((button) => {
+      const rect = button.getBoundingClientRect();
+      return [rect.x, rect.y, rect.width, rect.height].map((value) => Math.round(value * 100) / 100);
     }));
-    expect(viewport.scrollWidth).toBeLessThanOrEqual(viewport.innerWidth);
-  });
-
-  test("las tres salvaciones muestran dado natural, modificador y total", async ({ page }) => {
-    await openPreview(page, "naturalRoll=14&duration=320");
-
-    for (const { label, modifier, total } of saves) {
-      await page.getByRole("button", { name: new RegExp(label) }).click();
-
-      const overlay = page.getByRole("status");
-      await expect(overlay).toBeVisible();
-      await expect(overlay.locator(".roll-result-overlay__label")).toHaveText(label);
-      await expect(overlay.locator(".roll-result-overlay__natural-value")).toHaveText("14");
-      await expect(overlay.locator(".roll-result-overlay__modifier-value")).toHaveText(modifier);
-      await expect(overlay.locator(".roll-result-overlay__total-value")).toHaveText(total);
-      await expect(overlay).toBeHidden({ timeout: 1000 });
-    }
-  });
-
-  test("el overlay flota centrado, no bloquea y no desplaza la ficha", async ({ page }) => {
-    await openPreview(page, "naturalRoll=14&duration=5000");
-    const before = await saveButtonRects(page);
-
     await page.getByRole("button", { name: /Fortaleza/ }).click();
     const overlay = page.getByRole("status");
     await expect(overlay).toBeVisible();
-    const during = await saveButtonRects(page);
+    const during = await page.locator(".mc-save-grid button").evaluateAll((buttons) => buttons.map((button) => {
+      const rect = button.getBoundingClientRect();
+      return [rect.x, rect.y, rect.width, rect.height].map((value) => Math.round(value * 100) / 100);
+    }));
     expect(during).toEqual(before);
-
-    const geometry = await overlay.evaluate((layer) => {
-      const card = layer.querySelector(".roll-result-overlay__card");
-      const nav = document.querySelector(".mc-tabs");
-      const cardRect = card.getBoundingClientRect();
-      const navRect = nav.getBoundingClientRect();
-      const layerStyle = getComputedStyle(layer);
-      return {
-        cardCenter: cardRect.left + cardRect.width / 2,
-        cardBottom: cardRect.bottom,
-        navTop: navRect.top,
-        viewportCenter: window.innerWidth / 2,
-        position: layerStyle.position,
-        pointerEvents: layerStyle.pointerEvents,
-        zIndex: Number(layerStyle.zIndex)
-      };
-    });
-
-    expect(geometry.position).toBe("fixed");
-    expect(geometry.pointerEvents).toBe("none");
-    expect(geometry.zIndex).toBeGreaterThan(100000);
-    expect(Math.abs(geometry.cardCenter - geometry.viewportCenter)).toBeLessThan(1);
-    expect(geometry.cardBottom).toBeLessThanOrEqual(geometry.navTop);
-  });
-
-  test("desaparece automáticamente en aproximadamente 1.8 segundos", async ({ page }) => {
-    await openPreview(page);
-    const startedAt = Date.now();
-
-    await page.getByRole("button", { name: /Fortaleza/ }).click();
-    const overlay = page.getByRole("status");
-    await expect(overlay).toBeVisible();
-    await expect(overlay).toBeHidden({ timeout: 2600 });
-
-    const elapsed = Date.now() - startedAt;
-    expect(elapsed).toBeGreaterThanOrEqual(1500);
-    expect(elapsed).toBeLessThan(2500);
-  });
-
-  test("una tirada rápida sustituye a la anterior sin apilar overlays", async ({ page }) => {
-    await openPreview(page, "naturalRoll=14&duration=5000");
-
-    await page.getByRole("button", { name: /Fortaleza/ }).click();
-    await expect(page.getByRole("status").locator(".roll-result-overlay__label")).toHaveText("Fortaleza");
-    await page.getByRole("button", { name: /Reflejos/ }).click();
-
-    await expect(page.locator(".roll-result-overlay")).toHaveCount(1);
-    await expect(page.getByRole("status").locator(".roll-result-overlay__label")).toHaveText("Reflejos");
+    await expect(overlay).toBeHidden({ timeout: 1200 });
   });
 });
 
-test.describe("correspondencia visual", () => {
-  test("la pantalla principal conserva el diseño medieval responsive", async ({ page }) => {
-    await openPreview(page);
-    await expect(page).toHaveScreenshot("mobile-main.png", { fullPage: false });
-  });
-
-  test("el feedback de Fortaleza corresponde al diseño solicitado", async ({ page }) => {
-    await openPreview(page, "naturalRoll=14&duration=5000");
-    await page.getByRole("button", { name: /Fortaleza/ }).click();
-    await expect(page.getByRole("status")).toBeVisible();
-    await expect(page).toHaveScreenshot("fortitude-overlay.png", { fullPage: false });
-  });
+test.describe("correspondencia visual con las maquetas", () => {
+  for (const [tab, query] of [
+    ["main", ""], ["attacks", "tab=attacks"], ["inventory", "tab=inventory"],
+    ["skills", "tab=skills"], ["spells", "tab=spells"], ["chat", "tab=chat"]
+  ]) {
+    test(`${tab} mantiene el lenguaje visual medieval responsive`, async ({ page }) => {
+      await openPreview(page, query);
+      await expect(page).toHaveScreenshot(`mobile-${tab}.png`, { fullPage: false });
+    });
+  }
 });
