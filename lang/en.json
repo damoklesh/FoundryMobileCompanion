@@ -3,7 +3,7 @@
     "Title": "Mobile Companion",
     "Actions": {
       "AddFavorite": "Add to favorites", "Cancel": "Cancel", "Cast": "Cast", "Clear": "Clear", "CustomRoll": "Dice", "Exit": "Exit forced mobile mode", "Initiative": "Initiative",
-      "RemoveFavorite": "Remove from favorites", "Rest": "Rest", "Roll": "Roll", "Use": "Use"
+      "RemoveFavorite": "Remove from favorites", "Rest": "Rest", "Roll": "Roll", "Save": "Save", "Use": "Use"
     },
     "Attacks": { "Melee": "Melee", "Ranged": "Ranged" },
     "Chat": { "Attack": "Attack", "Damage": "Damage", "Hidden": "Content hidden by Foundry", "ReadOnly": "Read-only chat; send messages from the Foundry interface." },
@@ -35,6 +35,7 @@
       "rwak": "Ranged", "trained": "Trained", "whisper": "Whispers"
     },
     "Identity": { "Level": "Level {level}" },
+    "Health": { "Current": "Current health", "Edit": "Edit health", "Eyebrow": "Hit points", "Invalid": "Enter a valid integer value.", "Maximum": "Maximum health", "Title": "Update health" },
     "Inventory": { "Currency": "Currency", "Equipped": "Equipped", "Weight": "Load" },
     "Lightweight": {
       "Activating": "Mobile Companion: enabling lightweight mode...",
@@ -55,7 +56,7 @@
         "UnsupportedGrid": "The mini POC currently supports square grids only."
       }
     },
-    "RollResult": { "Modifier": "Modifier", "NaturalRoll": "D20", "Total": "Total" },
+    "RollResult": { "Critical": "Critical", "Fumble": "Fumble", "Modifier": "Modifier", "NaturalRoll": "D20", "Total": "Total" },
     "Rest": {
       "Confirm": "PF1 will apply a full 8-hour rest, restoring health and the corresponding daily uses. Continue?",
       "Title": "Confirm rest"
@@ -100,6 +101,7 @@
       "UnknownSchool": "No school"
     },
     "Stats": { "AC": "AC", "Health": "Health" },
+    "Statuses": { "Active": "Active statuses" },
     "Tabs": {
       "Attacks": "Attacks", "Chat": "Chat", "Inventory": "Inventory",
       "Main": "Main", "Map": "Map", "Skills": "Skills", "Spells": "Spells"

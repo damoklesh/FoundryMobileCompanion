@@ -47,6 +47,44 @@ test.describe("recorridos críticos de Mobile Companion", () => {
     }
   });
 
+  test("muestra estados activos y permite actualizar la vida desde un diálogo móvil", async ({ page }) => {
+    await openPreview(page);
+    await expect(page.locator(".mc-status-chip")).toHaveCount(2);
+    await expect(page.locator('.mc-status-chip[title="Invisible"]')).toBeVisible();
+    await expect(page.locator('.mc-status-chip[title="Tumbado/a"]')).toBeVisible();
+
+    await page.getByRole("button", { name: "Editar vida: 34 / 42" }).click();
+    const dialog = page.getByRole("dialog", { name: "Actualizar vida" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("spinbutton", { name: "Vida actual" })).toBeFocused();
+    await expect(page).toHaveScreenshot("mobile-health-dialog.png", { fullPage: false });
+    await dialog.getByRole("spinbutton", { name: "Vida actual" }).fill("-2");
+    await dialog.getByRole("button", { name: "Guardar" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole("button", { name: "Editar vida: -2 / 42" })).toBeVisible();
+    await assertNoHorizontalOverflow(page);
+  });
+
+  test("diferencia épicamente un crítico y una pifia", async ({ page }) => {
+    await openPreview(page, "naturalRoll=20&duration=1800");
+    await page.getByRole("button", { name: /Fortaleza/ }).click();
+    let overlay = page.getByRole("status");
+    await expect(overlay).toHaveClass(/is-critical/);
+    await expect(overlay).toHaveAttribute("data-outcome", "critical");
+    await expect(overlay).toContainText("Crítico");
+    await expect(page).toHaveScreenshot("mobile-critical-overlay.png", { fullPage: false });
+    await expect(overlay).toBeHidden({ timeout: 2600 });
+
+    await openPreview(page, "naturalRoll=1&duration=1800");
+    await page.getByRole("button", { name: /Fortaleza/ }).click();
+    overlay = page.getByRole("status");
+    await expect(overlay).toHaveClass(/is-fumble/);
+    await expect(overlay).toHaveAttribute("data-outcome", "fumble");
+    await expect(overlay).toContainText("Pifia");
+    await expect(page).toHaveScreenshot("mobile-fumble-overlay.png", { fullPage: false });
+    await expect(overlay).toBeHidden({ timeout: 2600 });
+  });
+
   test("mapa táctico localiza al personaje, oculta enemigos y confirma movimiento", async ({ page }) => {
     await openPreview(page, "tab=map&duration=350");
     await expect(page.locator("canvas")).toHaveCount(0);

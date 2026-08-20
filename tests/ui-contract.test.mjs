@@ -109,9 +109,21 @@ test("el chat nunca usa interpolación HTML sin escapar", () => {
 });
 
 test("el resultado se muestra en una capa fija sin ocupar espacio del layout", () => {
-  assert.match(overlay, /className = "roll-result-overlay"/);
+  assert.match(overlay, /layer\.className = `roll-result-overlay/);
   assert.match(css, /\.roll-result-overlay\s*\{[\s\S]*?position:\s*fixed/);
   assert.match(css, /z-index:\s*100100/);
   assert.match(css, /mc-roll-result-in/);
   assert.match(css, /mc-roll-result-out/);
+  assert.match(css, /\.roll-result-overlay\.is-critical/);
+  assert.match(css, /\.roll-result-overlay\.is-fumble/);
+});
+
+test("la ficha permite editar vida y presenta los estados activos alrededor del retrato", () => {
+  assert.match(template, /data-action="openHealthEditor"/);
+  assert.match(template, /data-action="saveHealth"/);
+  assert.match(template, /class="mc-health-dialog" role="dialog"/);
+  assert.match(template, /actor\.statusesLeft/);
+  assert.match(template, /actor\.statusesRight/);
+  assert.match(css, /\.mc-status-rail/);
+  assert.match(css, /\.mc-health-panel/);
 });

@@ -3,6 +3,8 @@ import { GenericRollOverlay } from "../scripts/generic-roll-overlay.mjs";
 import { RollResultOverlay } from "../scripts/roll-result-overlay.mjs";
 
 const portrait = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 500'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop stop-color='%23806a4d'/%3E%3Cstop offset='1' stop-color='%2317110d'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='500' height='500' fill='url(%23g)'/%3E%3Ccircle cx='250' cy='185' r='85' fill='%2332261f'/%3E%3Cpath d='M80 500c20-145 92-220 170-220s150 75 170 220' fill='%23251c18'/%3E%3Cpath d='M135 420l115-115 115 115' fill='none' stroke='%23957a4e' stroke-width='18'/%3E%3C/svg%3E";
+const invisibleIcon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23e8d8b3' d='M4 32s10-17 28-17 28 17 28 17-10 17-28 17S4 32 4 32m28-10a10 10 0 1 0 0 20 10 10 0 0 0 0-20'/%3E%3Cpath stroke='%23b33727' stroke-width='7' d='M9 8l46 48'/%3E%3C/svg%3E";
+const proneIcon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='15' cy='38' r='8' fill='%23e8d8b3'/%3E%3Cpath fill='none' stroke='%23e8d8b3' stroke-width='8' stroke-linecap='round' d='M24 37h20l11 12M29 39L17 53M40 37l9-15'/%3E%3C/svg%3E";
 
 const tabs = [
   ["main", "Principal", "fa-shield-halved"], ["map", "Mapa", "fa-map-location-dot"], ["attacks", "Ataques", "fa-khanda"],
@@ -68,6 +70,8 @@ const state = {
   spellbook: "primary",
   favorites: { skills: new Set(["per"]), spells: new Set(["magic-missile"]), attacks: new Set(["PzbIFhUmID4pdW7k:0d81rmzzhwlf6sfo"]) },
   attackDialog: null,
+  healthOpen: false,
+  health: 34,
   diceOpen: false,
   dice: { 20: 1, 4: 0, 6: 0, 8: 0, 10: 0, 12: 0, 100: 0 },
   modifier: 0,
@@ -79,7 +83,7 @@ const state = {
 const params = new URLSearchParams(location.search);
 const naturalRoll = Number(params.get("naturalRoll")) || 14;
 const duration = Number(params.get("duration")) || 1800;
-const rollOverlay = new RollResultOverlay({ duration, labels: { naturalRoll: "D20", modifier: "Modificador", total: "Total" } });
+const rollOverlay = new RollResultOverlay({ duration, labels: { critical: "Crítico", fumble: "Pifia", naturalRoll: "D20", modifier: "Modificador", total: "Total" } });
 const actionOverlay = new ActionFeedbackOverlay({ duration });
 const genericRollOverlay = new GenericRollOverlay({ duration });
 const shell = document.querySelector("#preview-shell");
@@ -115,10 +119,12 @@ function favoriteButton(domain, id) {
 }
 
 function mainView() {
-  return `<header class="mc-hero" aria-labelledby="preview-character-name"><img class="mc-hero-backdrop" alt="" src="${portrait}"><div class="mc-portrait-frame"><img class="mc-portrait" alt="Thorgar Ironwolf" src="${portrait}"><span class="mc-portrait-crest"><i class="fa-solid fa-shield-halved"></i></span></div><div class="mc-nameplate"><h1 id="preview-character-name">Thorgar Ironwolf</h1><p><span></span>Humano · Guerrero 8<span></span></p></div></header>
-    <section class="mc-vitals" aria-label="Defensa y vida"><article class="mc-stat mc-ac"><h2>CA</h2><strong>21</strong><i class="fa-solid fa-shield-halved"></i></article><article class="mc-stat mc-health"><h2>Vida</h2><p><strong>34</strong><span>/ 42</span></p><div class="mc-health-bar" role="progressbar" aria-valuemin="0" aria-valuemax="42" aria-valuenow="34"><span style="width:81%"></span></div></article></section>
+  const percent = Math.min(100, Math.max(0, Math.round((state.health / 42) * 100)));
+  const healthDialog = state.healthOpen ? '<div class="mc-health-dialog" role="dialog" aria-modal="true" aria-labelledby="preview-health-title"><button class="mc-health-backdrop" type="button" data-preview-health-close aria-label="Cancelar"></button><section class="mc-health-panel"><header><span><i class="fa-solid fa-heart-pulse"></i></span><div><small>Puntos de golpe</small><h2 id="preview-health-title">Actualizar vida</h2></div></header><label><span>Vida actual</span><input type="number" step="1" value="' + state.health + '" data-preview-health-value inputmode="numeric"></label><p>Vida máxima: <strong>42</strong></p><footer><button type="button" data-preview-health-close>Cancelar</button><button type="button" class="is-primary" data-preview-health-save><i class="fa-solid fa-check"></i>Guardar</button></footer></section></div>' : "";
+  return `<header class="mc-hero" aria-labelledby="preview-character-name"><img class="mc-hero-backdrop" alt="" src="${portrait}"><div class="mc-portrait-frame"><img class="mc-portrait" alt="Thorgar Ironwolf" src="${portrait}"><span class="mc-portrait-crest"><i class="fa-solid fa-shield-halved"></i></span></div><div class="mc-status-rail is-left" aria-label="Estados activos"><span class="mc-status-chip" title="Invisible"><img src="${invisibleIcon}" alt=""><small>Invisible</small></span></div><div class="mc-status-rail is-right" aria-label="Estados activos"><span class="mc-status-chip" title="Tumbado/a"><img src="${proneIcon}" alt=""><small>Tumbado/a</small></span></div><div class="mc-nameplate"><h1 id="preview-character-name">Thorgar Ironwolf</h1><p><span></span>Humano · Guerrero 8<span></span></p></div></header>
+    <section class="mc-vitals" aria-label="Defensa y vida"><article class="mc-stat mc-ac"><h2>CA</h2><strong>21</strong><i class="fa-solid fa-shield-halved"></i></article><article class="mc-stat mc-health"><h2>Vida</h2><button type="button" class="mc-health-trigger" data-preview-health-open aria-haspopup="dialog" aria-label="Editar vida: ${state.health} / 42"><p><strong>${state.health}</strong><span>/ 42</span></p><span class="mc-health-bar" role="progressbar" aria-valuemin="0" aria-valuemax="42" aria-valuenow="${state.health}"><span style="width:${percent}%"></span></span></button></article></section>
     <section class="mc-saves" aria-labelledby="preview-saves-heading"><div class="mc-section-title"><span></span><h2 id="preview-saves-heading">Salvaciones</h2><span></span></div><div class="mc-save-grid">${[["Fortaleza",8,"fa-shield"],["Reflejos",5,"fa-feather-pointed"],["Voluntad",10,"fa-brain"]].map(([label,modifier,icon]) => `<button data-preview-roll data-label="${label}" data-modifier="${modifier}" aria-label="Tirar ${label} +${modifier}"><span class="mc-save-label">${label}</span><strong>+${modifier}</strong><small><i class="fa-solid ${icon}"></i></small></button>`).join("")}</div></section>
-    <section class="mc-character-actions" aria-label="Acciones del personaje"><button type="button" data-preview-initiative aria-label="Iniciativa"><i class="fa-solid fa-flag-checkered"></i><span>Iniciativa</span></button><button type="button" data-preview-dice-open aria-label="Dados"><i class="fa-solid fa-dice"></i><span>Dados</span></button><button type="button" data-preview-use="Descanso" data-label="Descansar" aria-label="Descansar"><i class="fa-solid fa-bed"></i><span>Descansar</span></button></section>`;
+    <section class="mc-character-actions" aria-label="Acciones del personaje"><button type="button" data-preview-initiative aria-label="Iniciativa"><i class="fa-solid fa-flag-checkered"></i><span>Iniciativa</span></button><button type="button" data-preview-dice-open aria-label="Dados"><i class="fa-solid fa-dice"></i><span>Dados</span></button><button type="button" data-preview-use="Descanso" data-label="Descansar" aria-label="Descansar"><i class="fa-solid fa-bed"></i><span>Descansar</span></button></section>${healthDialog}`;
 }
 
 function mapColumnName(index) {
@@ -231,6 +237,9 @@ function render() {
   shell.innerHTML = `<div class="mc-ornament mc-ornament-top"><span></span><i class="fa-solid fa-diamond"></i><span></span></div><main class="mc-content ${state.tab === "main" ? "" : "mc-content-list"}">${view()}</main>${diceDialog()}${attackDialog()}<nav class="mc-tabs" aria-label="Navegación">${tabs.map(([id,label,icon]) => `<button type="button" class="${state.tab === id ? "is-active" : ""}" data-preview-tab="${id}" ${state.tab === id ? 'aria-current="page"' : ""}><i class="fa-solid ${icon}"></i><span>${label}</span></button>`).join("")}</nav><div class="mc-ornament mc-ornament-bottom"><span></span><i class="fa-solid fa-diamond"></i><span></span></div>`;
   applyFilter(state.tab);
   if (state.tab === "chat") shell.querySelector(".mc-chat-stream").scrollTop = 0;
+  const healthInput = shell.querySelector("[data-preview-health-value]");
+  healthInput?.focus();
+  healthInput?.select();
 }
 
 function applyFilter(domain) {
@@ -263,6 +272,15 @@ shell.addEventListener("click", (event) => {
   const target = event.target.closest("button");
   if (!target) return;
   if (target.dataset.previewTab) { state.tab = target.dataset.previewTab; render(); return; }
+  if ("previewHealthOpen" in target.dataset) { state.healthOpen = true; render(); return; }
+  if ("previewHealthClose" in target.dataset) { state.healthOpen = false; render(); return; }
+  if ("previewHealthSave" in target.dataset) {
+    const value = Number(shell.querySelector("[data-preview-health-value]")?.value);
+    if (Number.isInteger(value)) state.health = value;
+    state.healthOpen = false;
+    render();
+    return;
+  }
   if ("previewMapCenter" in target.dataset) { state.mapSelected = null; render(); return; }
   if ("previewMapBegin" in target.dataset) { state.mapMove = true; state.mapSelected = null; render(); return; }
   if ("previewMapCancel" in target.dataset) { state.mapMove = false; state.mapSelected = null; render(); return; }

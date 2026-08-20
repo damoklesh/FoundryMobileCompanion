@@ -2,6 +2,8 @@ const DEFAULT_DURATION = 1800;
 const DEFAULT_EXIT_DURATION = 180;
 
 const DEFAULT_LABELS = Object.freeze({
+  critical: "Critical",
+  fumble: "Fumble",
   naturalRoll: "D20",
   modifier: "Modifier",
   total: "Total"
@@ -25,7 +27,12 @@ function normalizeResult(result) {
     throw new TypeError("RollResult no contiene label, naturalRoll, modifier y total válidos.");
   }
 
-  return { label, naturalRoll, modifier, total };
+  const declaredOutcome = result.outcome;
+  const outcome = ["critical", "fumble"].includes(declaredOutcome)
+    ? declaredOutcome
+    : naturalRoll === 20 ? "critical" : naturalRoll === 1 ? "fumble" : null;
+
+  return { label, naturalRoll, modifier, total, outcome };
 }
 
 function appendTextElement(documentRef, parent, tagName, className, text) {
@@ -73,10 +80,11 @@ export class RollResultOverlay {
     this.#removeImmediately();
 
     const layer = this.#document.createElement("div");
-    layer.className = "roll-result-overlay";
+    layer.className = `roll-result-overlay${normalized.outcome ? ` is-${normalized.outcome}` : ""}`;
     layer.setAttribute("role", "status");
     layer.setAttribute("aria-live", "polite");
     layer.setAttribute("aria-atomic", "true");
+    layer.setAttribute("data-outcome", normalized.outcome ?? "neutral");
 
     const card = this.#document.createElement("div");
     card.className = "roll-result-overlay__card";
@@ -91,9 +99,18 @@ export class RollResultOverlay {
     );
 
     const ornamentIcon = topOrnament.children[1];
-    ornamentIcon.className = "fa-solid fa-diamond";
+    ornamentIcon.className = `fa-solid ${normalized.outcome === "critical" ? "fa-crown" : normalized.outcome === "fumble" ? "fa-skull" : "fa-diamond"}`;
 
     card.append(topOrnament);
+    if (normalized.outcome) {
+      appendTextElement(
+        this.#document,
+        card,
+        "p",
+        "roll-result-overlay__outcome",
+        this.#labels[normalized.outcome]
+      );
+    }
     appendTextElement(this.#document, card, "h2", "roll-result-overlay__label", normalized.label);
 
     const natural = this.#document.createElement("div");

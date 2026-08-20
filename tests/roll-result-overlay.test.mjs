@@ -118,6 +118,26 @@ test("formatea modificadores negativos y cero sin lógica específica de salvaci
   overlay.destroy();
 });
 
+test("distingue visual y semánticamente crítico, pifia y resultado neutral", () => {
+  const document = fakeDocument();
+  const overlay = new RollResultOverlay({ document, labels: { critical: "Crítico", fumble: "Pifia" } });
+
+  overlay.show({ label: "Attack", naturalRoll: 20, modifier: 9, total: 29 });
+  assert.equal(document.body.children[0].classList.contains("is-critical"), true);
+  assert.equal(document.body.children[0].attributes.get("data-outcome"), "critical");
+  assert.equal(findByClass(document.body, "roll-result-overlay__outcome").textContent, "Crítico");
+
+  overlay.show({ label: "Attack", naturalRoll: 1, modifier: 9, total: 10 });
+  assert.equal(document.body.children[0].classList.contains("is-fumble"), true);
+  assert.equal(document.body.children[0].attributes.get("data-outcome"), "fumble");
+  assert.equal(findByClass(document.body, "roll-result-overlay__outcome").textContent, "Pifia");
+
+  overlay.show({ label: "Attack", naturalRoll: 12, modifier: 9, total: 21 });
+  assert.equal(document.body.children[0].attributes.get("data-outcome"), "neutral");
+  assert.equal(findByClass(document.body, "roll-result-overlay__outcome"), null);
+  overlay.destroy();
+});
+
 test("expone un anuncio accesible y permite personalizar las etiquetas", () => {
   const document = fakeDocument();
   const overlay = new RollResultOverlay({

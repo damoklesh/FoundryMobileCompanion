@@ -40,6 +40,13 @@ function healthPercent(value, max) {
   return Math.min(100, Math.max(0, Math.round((current / maximum) * 100)));
 }
 
+function splitStatuses(statuses = []) {
+  return {
+    left: statuses.filter((_status, index) => index % 2 === 0),
+    right: statuses.filter((_status, index) => index % 2 === 1)
+  };
+}
+
 function withFilterButtons(domain, activeFilter) {
   return FILTERS[domain].map((id) => ({
     id,
@@ -93,6 +100,9 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
       closeDiceBuilder: MobileCompanionApp.#onCloseDiceBuilder,
       adjustDie: MobileCompanionApp.#onAdjustDie,
       clearDice: MobileCompanionApp.#onClearDice,
+      openHealthEditor: MobileCompanionApp.#onOpenHealthEditor,
+      closeHealthEditor: MobileCompanionApp.#onCloseHealthEditor,
+      saveHealth: MobileCompanionApp.#onSaveHealth,
       rollCustomDice: MobileCompanionApp.#onRollCustomDice,
       rollInitiative: MobileCompanionApp.#onRollInitiative,
       rollSave: MobileCompanionApp.#onRollSave,
@@ -129,6 +139,7 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
   #actionFeedbackOverlay;
   #genericRollOverlay;
   #diceBuilderOpen = false;
+  #healthEditorOpen = false;
   #diceSelection = MobileCompanionApp.#defaultDiceSelection();
   #mapMovementMode = false;
   #mapSelectedOffset = null;
@@ -150,6 +161,8 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
     this.#rollResultOverlay = rollResultOverlay ?? new RollResultOverlay({
       duration: overlayDuration,
       labels: {
+        critical: game.i18n.localize("MOBILE_COMPANION.RollResult.Critical"),
+        fumble: game.i18n.localize("MOBILE_COMPANION.RollResult.Fumble"),
         naturalRoll: game.i18n.localize("MOBILE_COMPANION.RollResult.NaturalRoll"),
         modifier: game.i18n.localize("MOBILE_COMPANION.RollResult.Modifier"),
         total: game.i18n.localize("MOBILE_COMPANION.RollResult.Total")
@@ -186,10 +199,16 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
 
     try {
       const summary = this.#adapters.summary.getSummary();
+      const statuses = summary.statuses ?? [];
+      const statusColumns = splitStatuses(statuses);
       const actor = {
         ...summary,
         identityLabel: identityLabel(summary.identity),
         hp: { ...summary.hp, percent: healthPercent(summary.hp.value, summary.hp.max) },
+        statuses,
+        hasStatuses: statuses.length > 0,
+        statusesLeft: statusColumns.left,
+        statusesRight: statusColumns.right,
         saves: [
           { id: "fort", icon: "fa-shield", label: game.i18n.localize("MOBILE_COMPANION.Saves.Fortitude"), value: signed(summary.saves.fort) },
           { id: "ref", icon: "fa-feather-pointed", label: game.i18n.localize("MOBILE_COMPANION.Saves.Reflex"), value: signed(summary.saves.ref) },
@@ -201,11 +220,13 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
         ...context,
         actor,
         canRoll: Boolean(this.#adapters.summary.actor.isOwner),
+        canEditActor: Boolean(this.#adapters.summary.actor.isOwner),
         tabs,
         view,
         sectionTitle: game.i18n.localize(`MOBILE_COMPANION.Tabs.${this.#activeTab[0].toUpperCase()}${this.#activeTab.slice(1)}`)
       };
       if (this.#diceBuilderOpen) result.diceBuilder = this.#diceContext();
+      if (this.#healthEditorOpen) result.healthEditor = { value: summary.hp.value, max: summary.hp.max };
       if (view.skills) result.skills = this.#skillsContext();
       if (view.spells) result.spells = this.#spellsContext();
       if (view.attacks) result.attacks = this.#attacksContext();
@@ -316,6 +337,15 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
       const preview = root.querySelector?.("[data-mc-dice-formula]");
       if (preview) preview.textContent = this.#safeDiceFormula();
     });
+    const healthInput = root?.querySelector?.("[data-mc-health-value]");
+    if (healthInput) {
+      healthInput.focus?.();
+      healthInput.select?.();
+      healthInput.addEventListener?.("keydown", (event) => {
+        if (event.key === "Enter") root.querySelector?.('[data-action="saveHealth"]')?.click?.();
+        if (event.key === "Escape") root.querySelector?.('[data-action="closeHealthEditor"]')?.click?.();
+      });
+    }
     if (this.#activeTab === "chat") {
       const stream = root?.querySelector?.(".mc-chat-stream");
       if (stream) stream.scrollTop = this.#chatStickToBottom ? stream.scrollHeight : this.#chatScrollTop;
@@ -447,6 +477,39 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
 
   static async #onRollSkill(_event, target) {
     await this.#runRoll(target, () => this.#adapters.skills?.rollSkill(target.dataset.skillId));
+  }
+
+  static async #onOpenHealthEditor() {
+    if (!this.#adapters.summary?.updateHealth || !this.#adapters.summary.actor?.isOwner) return;
+    this.#healthEditorOpen = true;
+    await this.render({ force: true });
+  }
+
+  static async #onCloseHealthEditor() {
+    this.#healthEditorOpen = false;
+    await this.render({ force: true });
+  }
+
+  static async #onSaveHealth(_event, target) {
+    const input = this.element?.querySelector?.("[data-mc-health-value]");
+    const value = Number(input?.value);
+    if (!Number.isInteger(value)) {
+      ui.notifications.error(game.i18n.localize("MOBILE_COMPANION.Health.Invalid"));
+      return;
+    }
+    setBusy(target, true);
+    this.#healthEditorOpen = false;
+    try {
+      await this.#adapters.summary.updateHealth(value);
+      await this.render({ force: true });
+    } catch (error) {
+      this.#healthEditorOpen = true;
+      console.error("Mobile Companion | Error al actualizar la vida", error);
+      ui.notifications.error(error.message);
+      await this.render({ force: true });
+    } finally {
+      setBusy(target, false);
+    }
   }
 
   static #defaultDiceSelection() {

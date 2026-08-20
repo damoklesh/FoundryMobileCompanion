@@ -9,9 +9,11 @@ Módulo mini-POC para usar Pathfinder 1e desde un teléfono sin crear un cliente
 - Modo inmersivo mediante `MobileUiIsolationService`: oculta sidebar, controles, navegación, hotbar, chat nativo, lista de jugadores y pausa mientras Mobile Companion está activo, y los restaura al volver a escritorio.
 - Personaje obtenido mediante `game.user.character`, respetando ownership de Foundry.
 - Retrato, nombre, raza/clase/nivel, CA normal, HP actual/máximo y salvaciones PF1.
+- Edición táctil de la vida desde Principal mediante un diálogo móvil; actualiza el valor real de `system.attributes.hp.value` y admite puntos de golpe negativos.
+- Estados activos del Actor distribuidos junto al retrato, con nombre e icono resueltos desde la configuración de estados de PF1.
 - Tiradas de Fortaleza, Reflejos y Voluntad mediante `ActorPF.rollSavingThrow()`.
 - ChatMessage, roll mode, condiciones y notas gestionados por PF1, sin fórmulas reconstruidas.
-- Feedback local mediante `RollResultOverlay`, con d20 natural, modificador y total, sin alterar el layout.
+- Feedback local mediante `RollResultOverlay`, con d20 natural, modificador y total, sin alterar el layout; los 20 naturales y las pifias reciben tratamientos visuales crítico y rojo diferenciados.
 - Actualización de la pantalla mediante hooks de Foundry, sin polling ni copias del Actor.
 - Reacción a la reasignación o eliminación del personaje del usuario.
 - Siete vistas operativas: Principal, Mapa, Ataques, Inventario, Habilidades, Conjuros y Chat.
@@ -38,7 +40,7 @@ Módulo mini-POC para usar Pathfinder 1e desde un teléfono sin crear un cliente
 - Duración del feedback configurable por cliente entre 1 y 5 segundos.
 - UI responsive inspirada en la maqueta medieval, con soporte para safe areas y orientación horizontal.
 
-Fuera del alcance actual: editar HP o equipamiento, render WebGL del mapa, enemigos/fog/visión, paredes visibles, grids hexagonales, reglas avanzadas de movimiento, gestión avanzada del combate, presets de dados, envío/edición de chat, aplicación nativa, REST, backend y WebSocket propio.
+Fuera del alcance actual: editar equipamiento, render WebGL del mapa, enemigos/fog/visión, grids hexagonales, reglas avanzadas de movimiento, gestión avanzada del combate, presets de dados, envío/edición de chat, aplicación nativa, REST, backend y WebSocket propio.
 
 ## Requisitos
 

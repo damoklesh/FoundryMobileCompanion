@@ -72,6 +72,21 @@ test("prepara el contexto completo mostrado por la pantalla Principal", async ()
   assert.equal(context.view.main, true);
 });
 
+test("abre el editor de vida y delega el nuevo valor entero al adaptador", async () => {
+  const updates = [];
+  const adapter = adapterFixture();
+  adapter.updateHealth = async (value) => updates.push(value);
+  const app = new MobileCompanionApp({ adapter });
+
+  await MobileCompanionApp.DEFAULT_OPTIONS.actions.openHealthEditor.call(app);
+  assert.equal((await app._prepareContext({})).healthEditor.value, 34);
+
+  app.element = { querySelector: (selector) => selector === "[data-mc-health-value]" ? { value: "-2" } : null };
+  await MobileCompanionApp.DEFAULT_OPTIONS.actions.saveHealth.call(app, {}, { disabled: false });
+  assert.deepEqual(updates, [-2]);
+  assert.equal((await app._prepareContext({})).healthEditor, undefined);
+});
+
 test("prepara la pestaña Mapa y confirma un movimiento mediante el adaptador táctico", async () => {
   const moves = [];
   const mapAdapter = {

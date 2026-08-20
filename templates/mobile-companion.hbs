@@ -22,6 +22,14 @@
             <img class="mc-portrait" src="{{actor.image}}" alt="{{actor.name}}">
             <span class="mc-portrait-crest" aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></span>
           </div>
+          {{#if actor.hasStatuses}}
+            <div class="mc-status-rail is-left" aria-label="{{localize "MOBILE_COMPANION.Statuses.Active"}}">
+              {{#each actor.statusesLeft}}<span class="mc-status-chip" title="{{label}}"><img src="{{img}}" alt=""><small>{{label}}</small></span>{{/each}}
+            </div>
+            <div class="mc-status-rail is-right" aria-label="{{localize "MOBILE_COMPANION.Statuses.Active"}}">
+              {{#each actor.statusesRight}}<span class="mc-status-chip" title="{{label}}"><img src="{{img}}" alt=""><small>{{label}}</small></span>{{/each}}
+            </div>
+          {{/if}}
           <div class="mc-nameplate">
             <h1 id="mc-character-name">{{actor.name}}</h1>
             {{#if actor.identityLabel}}<p><span></span>{{actor.identityLabel}}<span></span></p>{{/if}}
@@ -36,10 +44,10 @@
           </article>
           <article class="mc-stat mc-health">
             <h2>{{localize "MOBILE_COMPANION.Stats.Health"}}</h2>
-            <p><strong>{{actor.hp.value}}</strong><span>/ {{actor.hp.max}}</span></p>
-            <div class="mc-health-bar" role="progressbar" aria-valuemin="0" aria-valuemax="{{actor.hp.max}}" aria-valuenow="{{actor.hp.value}}">
-              <span style="width: {{actor.hp.percent}}%"></span>
-            </div>
+            <button type="button" class="mc-health-trigger" data-action="openHealthEditor" aria-haspopup="dialog" aria-label="{{localize "MOBILE_COMPANION.Health.Edit"}}: {{actor.hp.value}} / {{actor.hp.max}}" {{#unless canEditActor}}disabled{{/unless}}>
+              <p><strong>{{actor.hp.value}}</strong><span>/ {{actor.hp.max}}</span></p>
+              <span class="mc-health-bar" role="progressbar" aria-valuemin="0" aria-valuemax="{{actor.hp.max}}" aria-valuenow="{{actor.hp.value}}"><span style="width: {{actor.hp.percent}}%"></span></span>
+            </button>
           </article>
         </section>
 
@@ -109,6 +117,18 @@
               <button type="button" class="mc-dice-clear" data-action="clearDice">{{localize "MOBILE_COMPANION.Actions.Clear"}}</button>
               <button type="button" class="mc-dice-roll" data-action="rollCustomDice" {{#unless diceBuilder.canRoll}}disabled{{/unless}}><i class="fa-solid fa-dice"></i>{{localize "MOBILE_COMPANION.Actions.Roll"}}</button>
             </footer>
+          </section>
+        </div>
+      {{/if}}
+
+      {{#if healthEditor}}
+        <div class="mc-health-dialog" role="dialog" aria-modal="true" aria-labelledby="mc-health-title">
+          <button class="mc-health-backdrop" type="button" data-action="closeHealthEditor" aria-label="{{localize "MOBILE_COMPANION.Actions.Cancel"}}"></button>
+          <section class="mc-health-panel">
+            <header><span aria-hidden="true"><i class="fa-solid fa-heart-pulse"></i></span><div><small>{{localize "MOBILE_COMPANION.Health.Eyebrow"}}</small><h2 id="mc-health-title">{{localize "MOBILE_COMPANION.Health.Title"}}</h2></div></header>
+            <label><span>{{localize "MOBILE_COMPANION.Health.Current"}}</span><input type="number" step="1" value="{{healthEditor.value}}" data-mc-health-value inputmode="numeric"></label>
+            <p>{{localize "MOBILE_COMPANION.Health.Maximum"}}: <strong>{{healthEditor.max}}</strong></p>
+            <footer><button type="button" data-action="closeHealthEditor">{{localize "MOBILE_COMPANION.Actions.Cancel"}}</button><button type="button" class="is-primary" data-action="saveHealth"><i class="fa-solid fa-check"></i>{{localize "MOBILE_COMPANION.Actions.Save"}}</button></footer>
           </section>
         </div>
       {{/if}}

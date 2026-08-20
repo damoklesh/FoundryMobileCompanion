@@ -12,6 +12,42 @@ function saveLabel(saveId) {
   return globalThis.game?.i18n?.localize?.(localizationKey) ?? fallback;
 }
 
+function configuredStatuses() {
+  const configured = globalThis.CONFIG?.statusEffects;
+  if (Array.isArray(configured)) return configured.map((status) => [status.id, status]);
+  if (configured && typeof configured === "object") return Object.entries(configured);
+  return [];
+}
+
+function effectValues(actor) {
+  const effects = actor?.appliedEffects ?? actor?.temporaryEffects ?? actor?.effects;
+  if (!effects) return [];
+  if (Array.isArray(effects)) return effects;
+  if (Array.isArray(effects.contents)) return effects.contents;
+  if (typeof effects.values === "function") return [...effects.values()];
+  return [];
+}
+
+function humanizeStatus(id) {
+  return String(id).replace(/[-_]+/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function actorStatuses(actor) {
+  const definitions = new Map(configuredStatuses());
+  const effects = effectValues(actor);
+  return [...(actor.statuses ?? [])].map((id) => {
+    const definition = definitions.get(id) ?? [...definitions.values()].find((status) => status?.id === id);
+    const activeEffect = effects.find((effect) => effect?.statuses?.has?.(id));
+    const name = definition?.name ?? definition?.label ?? activeEffect?.name ?? humanizeStatus(id);
+    const localized = globalThis.game?.i18n?.localize?.(name);
+    return {
+      id,
+      label: localized && localized !== name ? localized : name,
+      img: definition?.img ?? definition?.icon ?? activeEffect?.img ?? activeEffect?.icon ?? "icons/svg/aura.svg"
+    };
+  }).sort((left, right) => left.label.localeCompare(right.label));
+}
+
 /**
  * Frontera entre la UI de Mobile Companion y el modelo de datos de PF1.
  * La UI no debe leer actor.system directamente.
@@ -57,6 +93,7 @@ export class PF1Adapter {
         value: attributes.hp.value,
         max: attributes.hp.max
       },
+      statuses: actorStatuses(this.actor),
       saves: {
         fort: savingThrows.fort?.total,
         ref: savingThrows.ref?.total,
@@ -78,6 +115,18 @@ export class PF1Adapter {
     if (!result) return null;
 
     return this.extractRollResult(result, saveId);
+  }
+
+  async updateHealth(value) {
+    if (!this.actor.isOwner) {
+      throw new Error("El usuario actual no tiene permiso para modificar este Actor.");
+    }
+    const health = Number(value);
+    if (!Number.isInteger(health)) {
+      throw new TypeError("La vida debe ser un número entero.");
+    }
+    await this.actor.update({ "system.attributes.hp.value": health });
+    return health;
   }
 
   async rest() {

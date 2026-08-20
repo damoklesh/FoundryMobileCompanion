@@ -9,6 +9,7 @@ function actorFixture(overrides = {}) {
     name: "Valeros",
     img: "valeros.webp",
     isOwner: true,
+    statuses: new Set(),
     race: { name: "Humano" },
     itemTypes: {
       class: [
@@ -53,8 +54,41 @@ test("adapta el resumen PF1 al modelo de la UI", () => {
     },
     ac: 21,
     hp: { value: 34, max: 42 },
+    statuses: [],
     saves: { fort: 8, ref: 5, will: 10 }
   });
+});
+
+test("adapta Actor.statuses usando los nombres e iconos configurados por Foundry/PF1", () => {
+  const previousConfig = globalThis.CONFIG;
+  const previousGame = globalThis.game;
+  globalThis.CONFIG = {
+    statusEffects: [
+      { id: "invisible", name: "PF1.Invisible", img: "icons/invisible.svg" },
+      { id: "prone", name: "PF1.Prone", img: "icons/prone.svg" }
+    ]
+  };
+  globalThis.game = { i18n: { localize: (key) => ({ "PF1.Invisible": "Invisible", "PF1.Prone": "Tumbado/a" })[key] ?? key } };
+  try {
+    const summary = new PF1Adapter(actorFixture({ statuses: new Set(["prone", "invisible"]) })).getSummary();
+    assert.deepEqual(summary.statuses, [
+      { id: "invisible", label: "Invisible", img: "icons/invisible.svg" },
+      { id: "prone", label: "Tumbado/a", img: "icons/prone.svg" }
+    ]);
+  } finally {
+    globalThis.CONFIG = previousConfig;
+    globalThis.game = previousGame;
+  }
+});
+
+test("actualiza la vida mediante Actor.update y conserva valores negativos de PF1", async () => {
+  const updates = [];
+  const actor = actorFixture({ update: async (changes) => updates.push(changes) });
+  const adapter = new PF1Adapter(actor);
+  assert.equal(await adapter.updateHealth(-3), -3);
+  assert.deepEqual(updates, [{ "system.attributes.hp.value": -3 }]);
+  await assert.rejects(() => adapter.updateHealth(3.5), /entero/);
+  await assert.rejects(() => new PF1Adapter(actorFixture({ isOwner: false })).updateHealth(10), /permiso/);
 });
 
 test("ignora clases raciales y míticas en la identidad visual", () => {
