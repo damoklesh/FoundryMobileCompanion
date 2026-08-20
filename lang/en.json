@@ -1,0 +1,46 @@
+{
+  "MOBILE_COMPANION": {
+    "Title": "Mobile Companion",
+    "Actions": {
+      "ComingSoon": "Coming soon",
+      "Exit": "Exit forced mobile mode",
+      "Roll": "Roll"
+    },
+    "Identity": {
+      "Level": "Level {level}"
+    },
+    "Errors": {
+      "NoCharacter": "No character is assigned to your user. Ask the GM to assign one.",
+      "NotOwner": "You do not have sufficient permission over the assigned character.",
+      "PF1Only": "Mobile Companion only works with the Pathfinder 1e system (pf1).",
+      "UnsupportedActor": "This Actor structure does not match PF1 v11.x. Review the data paths in PF1Adapter."
+    },
+    "Saves": {
+      "Fortitude": "Fortitude",
+      "Reflex": "Reflex",
+      "Will": "Will"
+    },
+    "Sections": {
+      "Navigation": "Navigation",
+      "Saves": "Saving throws",
+      "Vitals": "Defense and health"
+    },
+    "Settings": {
+      "ForceMobile": {
+        "Hint": "Open Mobile Companion even when the device does not match the automatic narrow touchscreen detection.",
+        "Name": "Force mobile mode"
+      }
+    },
+    "Stats": {
+      "AC": "AC",
+      "Health": "Health"
+    },
+    "Tabs": {
+      "Attacks": "Attacks",
+      "Inventory": "Inventory",
+      "Main": "Main",
+      "Skills": "Skills",
+      "Spells": "Spells"
+    }
+  }
+}

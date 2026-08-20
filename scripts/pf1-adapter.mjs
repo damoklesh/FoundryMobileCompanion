@@ -1,0 +1,67 @@
+const SAVE_IDS = new Set(["fort", "ref", "will"]);
+
+/**
+ * Frontera entre la UI de Mobile Companion y el modelo de datos de PF1.
+ * La UI no debe leer actor.system directamente.
+ */
+export class PF1Adapter {
+  constructor(actor) {
+    if (!actor) throw new TypeError("PF1Adapter necesita un Actor.");
+    this.actor = actor;
+  }
+
+  getSummary() {
+    const rollData = this.actor.getRollData();
+    const attributes = this.actor.system?.attributes;
+    const savingThrows = rollData?.attributes?.savingThrows;
+
+    if (!attributes?.ac?.normal || !attributes?.hp || !savingThrows) {
+      throw new Error(
+        "El Actor PF1 no contiene las rutas de datos esperadas para PF1 v11.x."
+      );
+    }
+
+    const classItems = this.actor.itemTypes?.class ?? [];
+    const classes = classItems
+      .filter((item) => !["mythic", "racial"].includes(item.subType ?? item.system?.subType))
+      .map((item) => ({
+        name: item.name,
+        level: item.system?.level ?? 0
+      }))
+      .filter(({ name, level }) => name && Number(level) > 0);
+    const race = this.actor.race ?? this.actor.itemTypes?.race?.[0] ?? null;
+
+    return {
+      id: this.actor.id,
+      name: this.actor.name,
+      image: this.actor.img,
+      identity: {
+        race: race?.name ?? "",
+        classes,
+        level: this.actor.system?.details?.level?.value ?? 0
+      },
+      ac: attributes.ac.normal.total,
+      hp: {
+        value: attributes.hp.value,
+        max: attributes.hp.max
+      },
+      saves: {
+        fort: savingThrows.fort?.total,
+        ref: savingThrows.ref?.total,
+        will: savingThrows.will?.total
+      }
+    };
+  }
+
+  async rollSave(saveId) {
+    if (!SAVE_IDS.has(saveId)) {
+      throw new RangeError(`Salvación PF1 no válida: ${saveId}`);
+    }
+
+    if (!this.actor.isOwner) {
+      throw new Error("El usuario actual no tiene permiso para usar este Actor.");
+    }
+
+    return this.actor.rollSavingThrow(saveId, { skipDialog: true });
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "MOBILE_COMPANION": {
+    "Title": "Mobile Companion",
+    "Actions": {
+      "ComingSoon": "Próximamente",
+      "Exit": "Salir del modo móvil forzado",
+      "Roll": "Tirar"
+    },
+    "Identity": {
+      "Level": "Nivel {level}"
+    },
+    "Errors": {
+      "NoCharacter": "No tienes un personaje asignado. Pide al GM que asigne uno a tu usuario.",
+      "NotOwner": "No tienes permisos suficientes sobre el personaje asignado.",
+      "PF1Only": "Mobile Companion solo funciona con el sistema Pathfinder 1e (pf1).",
+      "UnsupportedActor": "La estructura de este Actor no coincide con PF1 v11.x. Revisa las rutas de datos en PF1Adapter."
+    },
+    "Saves": {
+      "Fortitude": "Fortaleza",
+      "Reflex": "Reflejos",
+      "Will": "Voluntad"
+    },
+    "Sections": {
+      "Navigation": "Navegación",
+      "Saves": "Salvaciones",
+      "Vitals": "Defensa y vida"
+    },
+    "Settings": {
+      "ForceMobile": {
+        "Hint": "Abre Mobile Companion aunque el dispositivo no cumpla la detección automática de pantalla táctil estrecha.",
+        "Name": "Forzar modo móvil"
+      }
+    },
+    "Stats": {
+      "AC": "CA",
+      "Health": "Vida"
+    },
+    "Tabs": {
+      "Attacks": "Ataques",
+      "Inventory": "Inventario",
+      "Main": "Principal",
+      "Skills": "Habilidades",
+      "Spells": "Conjuros"
+    }
+  }
+}

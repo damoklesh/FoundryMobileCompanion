@@ -1,0 +1,44 @@
+{
+  "id": "mobile-companion",
+  "title": "Mobile Companion",
+  "description": "Interfaz móvil mínima para consultar un personaje PF1 y realizar tiradas de salvación.",
+  "version": "0.1.0",
+  "authors": [
+    {
+      "name": "Mobile Companion contributors"
+    }
+  ],
+  "compatibility": {
+    "minimum": "13",
+    "verified": "13"
+  },
+  "relationships": {
+    "systems": [
+      {
+        "id": "pf1",
+        "type": "system",
+        "compatibility": {
+          "minimum": "11.11"
+        }
+      }
+    ]
+  },
+  "esmodules": [
+    "scripts/main.mjs"
+  ],
+  "styles": [
+    "styles/mobile-companion.css"
+  ],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    },
+    {
+      "lang": "es",
+      "name": "Español",
+      "path": "lang/es.json"
+    }
+  ]
+}

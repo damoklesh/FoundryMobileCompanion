@@ -1,0 +1,77 @@
+<div class="mc-shell">
+  <div class="mc-ornament mc-ornament-top" aria-hidden="true">
+    <span></span><i class="fa-solid fa-diamond"></i><span></span>
+  </div>
+
+  <button class="mc-exit" type="button" data-action="exitMobile" aria-label="{{localize "MOBILE_COMPANION.Actions.Exit"}}" title="{{localize "MOBILE_COMPANION.Actions.Exit"}}">
+    <i class="fa-solid fa-display" aria-hidden="true"></i>
+  </button>
+
+  <main class="mc-content">
+    {{#if error}}
+      <section class="mc-state" role="alert">
+        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+        <h1>{{localize "MOBILE_COMPANION.Title"}}</h1>
+        <p>{{error}}</p>
+      </section>
+    {{else}}
+      <header class="mc-hero" aria-labelledby="mc-character-name">
+        <img class="mc-hero-backdrop" src="{{actor.image}}" alt="" aria-hidden="true">
+        <div class="mc-portrait-frame">
+          <img class="mc-portrait" src="{{actor.image}}" alt="{{actor.name}}">
+          <span class="mc-portrait-crest" aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></span>
+        </div>
+        <div class="mc-nameplate">
+          <h1 id="mc-character-name">{{actor.name}}</h1>
+          {{#if actor.identityLabel}}
+            <p><span></span>{{actor.identityLabel}}<span></span></p>
+          {{/if}}
+        </div>
+      </header>
+
+      <section class="mc-vitals" aria-label="{{localize "MOBILE_COMPANION.Sections.Vitals"}}">
+        <article class="mc-stat mc-ac">
+          <h2>{{localize "MOBILE_COMPANION.Stats.AC"}}</h2>
+          <strong aria-label="{{localize "MOBILE_COMPANION.Stats.AC"}} {{actor.ac}}">{{actor.ac}}</strong>
+          <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+        </article>
+
+        <article class="mc-stat mc-health">
+          <h2>{{localize "MOBILE_COMPANION.Stats.Health"}}</h2>
+          <p><strong>{{actor.hp.value}}</strong><span>/ {{actor.hp.max}}</span></p>
+          <div class="mc-health-bar" role="progressbar" aria-valuemin="0" aria-valuemax="{{actor.hp.max}}" aria-valuenow="{{actor.hp.value}}">
+            <span style="width: {{actor.hp.percent}}%"></span>
+          </div>
+        </article>
+      </section>
+
+      <section class="mc-saves" aria-labelledby="mc-saves-heading">
+        <div class="mc-section-title">
+          <span></span><h2 id="mc-saves-heading">{{localize "MOBILE_COMPANION.Sections.Saves"}}</h2><span></span>
+        </div>
+        <div class="mc-save-grid">
+          {{#each actor.saves}}
+            <button type="button" data-action="rollSave" data-save-id="{{id}}" aria-label="{{localize "MOBILE_COMPANION.Actions.Roll"}} {{label}} {{value}}" {{#unless ../canRoll}}disabled{{/unless}}>
+              <span class="mc-save-label">{{label}}</span>
+              <strong>{{value}}</strong>
+              <small aria-hidden="true"><i class="fa-solid {{icon}}"></i></small>
+            </button>
+          {{/each}}
+        </div>
+      </section>
+    {{/if}}
+  </main>
+
+  <nav class="mc-tabs" aria-label="{{localize "MOBILE_COMPANION.Sections.Navigation"}}">
+    {{#each tabs}}
+      <button type="button" class="{{#if active}}is-active{{/if}}" {{#unless implemented}}disabled{{/unless}} {{#if active}}aria-current="page"{{/if}} title="{{#unless implemented}}{{localize "MOBILE_COMPANION.Actions.ComingSoon"}}{{/unless}}">
+        <i class="fa-solid {{icon}}" aria-hidden="true"></i>
+        <span>{{label}}</span>
+      </button>
+    {{/each}}
+  </nav>
+
+  <div class="mc-ornament mc-ornament-bottom" aria-hidden="true">
+    <span></span><i class="fa-solid fa-diamond"></i><span></span>
+  </div>
+</div>

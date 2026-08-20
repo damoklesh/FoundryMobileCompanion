@@ -1,0 +1,14 @@
+{
+  "name": "mobile-companion-foundry-pf1",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "validate": "node tools/validate-project.mjs",
+    "check": "npm run validate && npm test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

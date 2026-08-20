@@ -1,0 +1,85 @@
+import { MobileCompanionApp } from "./mobile-companion-app.mjs";
+import { PF1Adapter } from "./pf1-adapter.mjs";
+
+const MODULE_ID = "mobile-companion";
+const MOBILE_QUERY = "(max-width: 900px) and (pointer: coarse)";
+
+let mobileApp = null;
+let mediaQuery = null;
+
+Hooks.once("init", () => {
+  game.settings.register(MODULE_ID, "forceMobile", {
+    name: "MOBILE_COMPANION.Settings.ForceMobile.Name",
+    hint: "MOBILE_COMPANION.Settings.ForceMobile.Hint",
+    scope: "client",
+    config: true,
+    type: Boolean,
+    default: false,
+    onChange: () => syncMobileMode()
+  });
+});
+
+Hooks.once("ready", async () => {
+  mediaQuery = window.matchMedia(MOBILE_QUERY);
+  mediaQuery.addEventListener("change", onMediaChange);
+  await syncMobileMode({ notify: true });
+});
+
+Hooks.on("updateActor", (actor) => {
+  if (!mobileApp || actor.id !== mobileApp.actorId) return;
+  mobileApp.render({ force: true });
+});
+
+Hooks.on("updateUser", (user, changes) => {
+  if (user.id !== game.user.id || !("character" in changes)) return;
+  syncMobileMode({ notify: true });
+});
+
+Hooks.on("deleteActor", (actor) => {
+  if (!mobileApp || actor.id !== mobileApp.actorId) return;
+  syncMobileMode({ notify: true });
+});
+
+function onMediaChange() {
+  if (game.settings.get(MODULE_ID, "forceMobile")) return;
+  syncMobileMode();
+}
+
+function shouldUseMobileMode() {
+  return game.settings.get(MODULE_ID, "forceMobile") || Boolean(mediaQuery?.matches);
+}
+
+async function syncMobileMode({ notify = false } = {}) {
+  if (!shouldUseMobileMode()) {
+    document.body.classList.remove("mobile-companion-active");
+    if (mobileApp) await mobileApp.close({ animate: false });
+    mobileApp = null;
+    return;
+  }
+
+  if (game.system.id !== "pf1") {
+    document.body.classList.remove("mobile-companion-active");
+    if (notify) ui.notifications.error(game.i18n.localize("MOBILE_COMPANION.Errors.PF1Only"));
+    return;
+  }
+
+  const actor = game.user.character;
+  let appOptions;
+
+  if (!actor) {
+    const error = game.i18n.localize("MOBILE_COMPANION.Errors.NoCharacter");
+    if (notify) ui.notifications.warn(error);
+    appOptions = { error };
+  } else if (!actor.isOwner) {
+    const error = game.i18n.localize("MOBILE_COMPANION.Errors.NotOwner");
+    if (notify) ui.notifications.warn(error);
+    appOptions = { error };
+  } else {
+    appOptions = { adapter: new PF1Adapter(actor) };
+  }
+
+  if (mobileApp) await mobileApp.close({ animate: false });
+  mobileApp = new MobileCompanionApp(appOptions);
+  document.body.classList.add("mobile-companion-active");
+  mobileApp.render({ force: true });
+}
