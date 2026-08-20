@@ -58,6 +58,14 @@ export class GridCoordinateService {
     return { i: finiteNumber(offset?.i), j: finiteNumber(offset?.j) };
   }
 
+  scenePointToGridPoint(point) {
+    const { sizeX, sizeY } = this.bounds;
+    return {
+      x: (finiteNumber(point?.x) - finiteNumber(this.dimensions.sceneX)) / sizeX,
+      y: (finiteNumber(point?.y) - finiteNumber(this.dimensions.sceneY)) / sizeY
+    };
+  }
+
   offsetToPoint(offset) {
     this.assertInside(offset);
     const localPoint = this.grid.getTopLeftPoint({ i: offset.i, j: offset.j });

@@ -130,6 +130,16 @@
                 </div>
               {{/if}}
               <div class="mc-tactical-grid" role="grid" aria-label="{{localize "MOBILE_COMPANION.Map.Grid"}}" style="--mc-map-columns: {{map.viewport.visibleColumns}};">
+                {{#if map.geometry.available}}
+                  <svg class="mc-map-geometry" viewBox="{{map.geometry.viewBox}}" preserveAspectRatio="none" aria-hidden="true">
+                    {{#each map.geometry.segments}}
+                      <g class="mc-map-wall {{className}}" data-wall-id="{{id}}">
+                        <line x1="{{start.x}}" y1="{{start.y}}" x2="{{end.x}}" y2="{{end.y}}"></line>
+                        {{#if door}}<circle class="mc-map-door-marker is-{{door.state}}" cx="{{door.marker.x}}" cy="{{door.marker.y}}" r="0.16"></circle>{{/if}}
+                      </g>
+                    {{/each}}
+                  </svg>
+                {{/if}}
                 <span class="mc-grid-corner" aria-hidden="true"><i class="fa-solid fa-compass"></i></span>
                 {{#each map.columns}}<span class="mc-grid-column" aria-hidden="true">{{label}}</span>{{/each}}
                 {{#each map.rows}}
@@ -157,6 +167,8 @@
             <div class="mc-map-legend" aria-label="{{localize "MOBILE_COMPANION.Map.Legend"}}">
               <span><i class="mc-legend-token is-own"></i>{{localize "MOBILE_COMPANION.Map.You"}}</span>
               <span><i class="mc-legend-token is-ally"></i>{{localize "MOBILE_COMPANION.Map.Allies"}}</span>
+              {{#if map.geometry.available}}<span><i class="mc-legend-wall"></i>{{localize "MOBILE_COMPANION.Map.Walls"}}</span>{{/if}}
+              {{#if map.geometry.hasDoors}}<span><i class="mc-legend-door"></i>{{localize "MOBILE_COMPANION.Map.Doors"}}</span>{{/if}}
               {{#unless map.background}}<span><i class="fa-solid fa-eye-slash"></i>{{localize "MOBILE_COMPANION.Map.Abstract"}}</span>{{/unless}}
             </div>
 

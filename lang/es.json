@@ -70,6 +70,7 @@
       "ConfirmMove": "Confirmar",
       "Destination": "Destino",
       "Grid": "Cuadrícula táctica",
+      "Doors": "Puertas",
       "Legend": "Leyenda del mapa",
       "Move": "Mover",
       "MoveComplete": "Movimiento completado",
@@ -79,6 +80,7 @@
       "Scale": "Escala por celda",
       "Scene": "Escena activa",
       "SelectCell": "Selecciona una celda",
+      "Walls": "Barreras",
       "You": "Tú",
       "State": {
         "InvalidScene": "La escena activa no contiene dimensiones utilizables.",
@@ -116,6 +118,10 @@
       "MapBackground": {
         "Hint": "Permite cargar el arte estático de las escenas en Mobile Companion. Desactivado por defecto para evitar revelar información del mapa.",
         "Name": "Permitir arte de mapa en Mobile Companion"
+      },
+      "MapGeometry": {
+        "Hint": "Muestra walls y puertas locales de la escena. Desactivado por defecto porque la geometría puede revelar información del mapa aunque se limite al viewport.",
+        "Name": "Permitir geometría táctica local"
       },
       "OverlayDuration": {
         "Hint": "Tiempo durante el que permanecen visibles los resultados de tiradas y las confirmaciones de acciones.",

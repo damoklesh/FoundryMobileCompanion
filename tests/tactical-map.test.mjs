@@ -15,7 +15,7 @@ globalThis.game = {
   }
 };
 
-function fixture({ background = false } = {}) {
+function fixture({ background = false, geometry = false } = {}) {
   const grid = {
     isSquare: true,
     type: 1,
@@ -57,6 +57,9 @@ function fixture({ background = false } = {}) {
     background: { src: "crypt.webp" },
     getDimensions: () => ({ sceneX: 100, sceneY: 200, sceneWidth: 1000, sceneHeight: 1000 })
   };
+  scene.walls = [{
+    id: "wall-1", c: [100, 600, 500, 600], move: 20, sight: 20, door: 0, ds: 0, dir: 0
+  }];
   const moves = [];
   const own = {
     id: "token-1",
@@ -106,7 +109,8 @@ function fixture({ background = false } = {}) {
   const gameRef = { user: globalThis.game.user, scenes: { current: scene } };
   const adapter = new FoundryTacticalMapAdapter(actor, {
     gameRef,
-    backgroundEnabled: () => background
+    backgroundEnabled: () => background,
+    geometryEnabled: () => geometry
   });
   return {
     actor, allyActor, scene, own, ally, enemy, hiddenAlly, invisibleAlly, neutral, hiddenEnemy, moves, adapter
@@ -196,6 +200,15 @@ test("un aliado desaparece del modelo al adquirir invisibilidad", () => {
   assert.equal(adapter.getMap().visibleTokens.some(({ name }) => name === "Lysandra"), true);
 });
 
+test("la geometría local solo aparece cuando el GM la autoriza", () => {
+  assert.equal(fixture().adapter.getMap().geometry.available, false);
+  const geometry = fixture({ geometry: true }).adapter.getMap().geometry;
+  assert.equal(geometry.available, true);
+  assert.equal(geometry.segments.length, 1);
+  assert.equal(geometry.segments[0].id, "wall-1");
+  assert.equal(geometry.segments[0].type, "wall");
+});
+
 test("solo incorpora el fondo estático cuando el GM lo permite", () => {
   assert.equal(fixture().adapter.getMap().background, null);
   const background = fixture({ background: true }).adapter.getMap().background;
@@ -249,7 +262,10 @@ test("el mapa no depende del canvas ni de canvasReady", async () => {
   const sources = await Promise.all([
     "scripts/grid-coordinate-service.mjs",
     "scripts/tactical-visibility-policy.mjs",
+    "scripts/tactical-geometry-visibility-policy.mjs",
+    "scripts/wall-clipping-service.mjs",
     "scripts/token-movement-service.mjs",
+    "scripts/adapters/tactical-geometry-adapter.mjs",
     "scripts/adapters/foundry-tactical-map-adapter.mjs"
   ].map((file) => readFile(file, "utf8")));
   assert.doesNotMatch(sources.join("\n"), /canvasReady|globalThis\.canvas|\bcanvas\.|token\.object\.visible/);

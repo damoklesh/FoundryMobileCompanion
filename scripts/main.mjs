@@ -69,6 +69,16 @@ Hooks.once("init", () => {
     default: false,
     onChange: () => mobileApp?.onTacticalMapChanged()
   });
+
+  game.settings.register(MODULE_ID, "showMapGeometry", {
+    name: "MOBILE_COMPANION.Settings.MapGeometry.Name",
+    hint: "MOBILE_COMPANION.Settings.MapGeometry.Hint",
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: false,
+    onChange: () => mobileApp?.onTacticalMapChanged()
+  });
 });
 
 Hooks.once("ready", async () => {
@@ -102,6 +112,9 @@ Hooks.on("updateScene", () => mobileApp?.onTacticalMapChanged());
 Hooks.on("createActiveEffect", () => mobileApp?.onTacticalMapChanged());
 Hooks.on("updateActiveEffect", () => mobileApp?.onTacticalMapChanged());
 Hooks.on("deleteActiveEffect", () => mobileApp?.onTacticalMapChanged());
+Hooks.on("createWall", () => mobileApp?.onTacticalMapChanged());
+Hooks.on("updateWall", () => mobileApp?.onTacticalMapChanged());
+Hooks.on("deleteWall", () => mobileApp?.onTacticalMapChanged());
 
 function onMediaChange() {
   if (game.settings.get(MODULE_ID, "forceMobile")) return;
@@ -156,7 +169,8 @@ async function syncMobileMode({ notify = false } = {}) {
         chat: new FoundryChatAdapter(),
         rolls: new FoundryRollAdapter(actor),
         map: new FoundryTacticalMapAdapter(actor, {
-          backgroundEnabled: () => game.settings.get(MODULE_ID, "showMapBackground")
+          backgroundEnabled: () => game.settings.get(MODULE_ID, "showMapBackground"),
+          geometryEnabled: () => game.settings.get(MODULE_ID, "showMapGeometry")
         })
       }
     };

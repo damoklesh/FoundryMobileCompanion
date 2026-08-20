@@ -43,10 +43,10 @@
     },
     "Map": {
       "Abstract": "Safe abstract view", "Allies": "Allies", "Center": "Center", "ConfirmMove": "Confirm",
-      "Destination": "Destination", "Grid": "Tactical grid", "Legend": "Map legend", "Move": "Move",
+      "Destination": "Destination", "Doors": "Doors", "Grid": "Tactical grid", "Legend": "Map legend", "Move": "Move",
       "MoveComplete": "Movement complete", "MoveCompleteDetail": "Current position: {position}",
       "Movement": "Movement", "Position": "Position", "Scale": "Scale per cell", "Scene": "Active scene",
-      "SelectCell": "Select a cell", "You": "You",
+      "SelectCell": "Select a cell", "Walls": "Barriers", "You": "You",
       "State": {
         "InvalidScene": "The active scene does not expose usable dimensions.",
         "NoScene": "No active scene is available for the tactical map.",
@@ -83,6 +83,10 @@
       "MapBackground": {
         "Hint": "Allows Mobile Companion to load static Scene artwork. Disabled by default to prevent map information leaks.",
         "Name": "Allow map artwork in Mobile Companion"
+      },
+      "MapGeometry": {
+        "Hint": "Shows local Scene walls and doors. Disabled by default because geometry may reveal map information even when clipped to the viewport.",
+        "Name": "Allow local tactical geometry"
       },
       "OverlayDuration": {
         "Hint": "How long roll results and action confirmations remain visible.",

@@ -123,6 +123,14 @@ El mapa construye su modelo desde los `TokenDocument` de la escena, pero aplica 
 
 Los enemigos se mantienen deliberadamente desactivados con `core.noCanvas`: sin el subsistema de percepción de Foundry no hay una respuesta fiable para LOS, paredes, oscuridad, rango y modos de detección. No se infieren sentidos a partir de nombres de conjuros o dotes. Los cambios de token, escena y `ActiveEffect` actualizan el mapa mediante hooks, sin polling.
 
+### Walls, puertas y obstáculos tácticos
+
+Mobile Companion puede transformar los `WallDocument` de la escena en una capa SVG vectorial alineada con la cuadrícula. Distingue barreras sólidas, bloqueos solo de movimiento, bloqueos solo de visión, terrain walls y puertas abiertas, cerradas o bloqueadas. Solo procesa segmentos que intersectan el viewport táctico; nunca utiliza `canvas.walls` ni descarga el background para obtener geometría.
+
+Esta función está desactivada por defecto. El GM debe activar **Permitir geometría táctica local** en los ajustes del módulo después de comprobar que las walls cercanas no revelan información sensible. Una puerta secreta nunca se identifica como puerta: llega a la vista como una barrera ordinaria sin tipo ni estado secreto. El setting y el clipping reducen el riesgo, pero no equivalen a fog/LOS real con `core.noCanvas`.
+
+Las ilustraciones que no tengan una wall asociada —mesas pintadas, árboles, columnas dibujadas o decoraciones del background— no pueden detectarse automáticamente. Si una columna está delimitada mediante walls, sí aparecerá como barrera abstracta.
+
 ### 6. Entrar desde el móvil
 
 1. Abre en Android/Chrome la misma URL remota que utilizas para Foundry.
@@ -148,8 +156,9 @@ El acceso remoto, HTTPS, certificados y red deben estar configurados previamente
 4. Mantén activado **Modo ligero móvil automático** para probar también `core.noCanvas`; la primera activación recarga la página una vez.
 5. Ajusta **Duración del feedback (ms)** si deseas cambiar cuánto permanecen visibles los overlays.
 6. El GM puede activar **Permitir arte de mapa en Mobile Companion** para utilizar la imagen estática de la escena. Déjalo desactivado si el mapa contiene información secreta.
-7. La pantalla Mobile Companion aparecerá aunque el viewport no sea móvil.
-8. En un dispositivo con ratón aparece un pequeño botón de pantalla en la esquina superior derecha para desactivar el modo forzado.
+7. El GM puede activar **Permitir geometría táctica local** para mostrar walls y puertas del viewport. Déjalo desactivado hasta revisar la privacidad de la escena.
+8. La pantalla Mobile Companion aparecerá aunque el viewport no sea móvil.
+9. En un dispositivo con ratón aparece un pequeño botón de pantalla en la esquina superior derecha para desactivar el modo forzado.
 
 ### Restaurar el canvas en este navegador
 

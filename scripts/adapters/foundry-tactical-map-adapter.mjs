@@ -2,6 +2,7 @@ import { collectionValues } from "./adapter-utils.mjs";
 import { GridCoordinateService } from "../grid-coordinate-service.mjs";
 import { TacticalVisibilityPolicy } from "../tactical-visibility-policy.mjs";
 import { TokenMovementService } from "../token-movement-service.mjs";
+import { TacticalGeometryAdapter } from "./tactical-geometry-adapter.mjs";
 
 function localize(key, fallback, data = null) {
   const i18n = globalThis.game?.i18n;
@@ -44,8 +45,10 @@ export class FoundryTacticalMapAdapter {
     gameRef = globalThis.game,
     viewportSize = 9,
     backgroundEnabled = null,
+    geometryEnabled = null,
     visibilityPolicy = null,
-    movementService = null
+    movementService = null,
+    geometryAdapter = null
   } = {}) {
     if (!actor) throw new TypeError("FoundryTacticalMapAdapter necesita el Actor asignado.");
     this.actor = actor;
@@ -54,6 +57,7 @@ export class FoundryTacticalMapAdapter {
     this.backgroundEnabled = backgroundEnabled ?? (() => false);
     this.visibility = visibilityPolicy ?? new TacticalVisibilityPolicy({ user: gameRef?.user });
     this.movement = movementService ?? new TokenMovementService({ actor, user: gameRef?.user });
+    this.geometry = geometryAdapter ?? new TacticalGeometryAdapter({ enabled: geometryEnabled ?? (() => false) });
   }
 
   currentScene() {
@@ -83,6 +87,7 @@ export class FoundryTacticalMapAdapter {
     if (!coordinates.contains(ownOffset)) return neutralState("TokenOutside", scene);
 
     const viewport = coordinates.viewport(ownOffset, this.viewportSize);
+    const geometrySegments = this.geometry.getGeometry(scene, ownToken, coordinates, viewport);
     const visibleTokens = collectionValues(scene.tokens)
       .filter((token) => this.visibility.canDisplay(ownToken, token))
       .map((token) => {
@@ -165,6 +170,12 @@ export class FoundryTacticalMapAdapter {
       rows,
       visibleTokens,
       viewport,
+      geometry: {
+        available: geometrySegments.length > 0,
+        hasDoors: geometrySegments.some(({ type }) => type === "door"),
+        viewBox: `0 0 ${viewport.visibleColumns} ${viewport.visibleRows}`,
+        segments: geometrySegments
+      },
       background: backgroundSource ? {
         src: backgroundSource,
         widthPercent: (viewport.totalColumns / viewport.visibleColumns) * 100,

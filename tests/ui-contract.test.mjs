@@ -29,11 +29,17 @@ test("el mapa táctico es documental, seguro y no depende del canvas", () => {
   assert.match(main, /Hooks\.on\("createActiveEffect"/);
   assert.match(main, /Hooks\.on\("updateActiveEffect"/);
   assert.match(main, /Hooks\.on\("deleteActiveEffect"/);
+  assert.match(main, /Hooks\.on\("createWall"/);
+  assert.match(main, /Hooks\.on\("updateWall"/);
+  assert.match(main, /Hooks\.on\("deleteWall"/);
   assert.match(template, /class="mc-tactical-grid"/);
+  assert.match(template, /class="mc-map-geometry"/);
+  assert.match(template, /map\.geometry\.segments/);
   assert.match(template, /data-relation="\{\{token\.relation\}\}"/);
   assert.match(template, /data-action="selectMapCell"/);
   assert.match(template, /data-action="confirmMapMove"/);
   assert.match(css, /\.mc-map-frame[\s\S]*position:\s*relative/);
+  assert.match(css, /\.mc-map-geometry[\s\S]*pointer-events:\s*none/);
 });
 
 test("la sincronización observa Actor y cambios de asignación de usuario", () => {
