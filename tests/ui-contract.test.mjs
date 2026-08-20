@@ -5,6 +5,7 @@ import test from "node:test";
 const template = await readFile("templates/mobile-companion.hbs", "utf8");
 const main = await readFile("scripts/main.mjs", "utf8");
 const overlay = await readFile("scripts/roll-result-overlay.mjs", "utf8");
+const lightweight = await readFile("scripts/mobile-lightweight-mode-service.mjs", "utf8");
 const css = await readFile("styles/mobile-companion.css", "utf8");
 
 test("la plantilla expone las tres salvaciones como acciones PF1", () => {
@@ -23,6 +24,16 @@ test("la navegación expone las seis vistas funcionales", () => {
 test("la sincronización observa Actor y cambios de asignación de usuario", () => {
   assert.match(main, /Hooks\.on\("updateActor"/);
   assert.match(main, /Hooks\.on\("updateUser"/);
+});
+
+test("el modo ligero se resuelve antes de crear la aplicación y sin canvasReady", () => {
+  assert.match(main, /MobileLightweightModeService/);
+  assert.match(main, /lightweightMode\.ensure/);
+  assert.ok(main.indexOf("lightweightMode.ensure") < main.indexOf("game.system.id"));
+  assert.match(main, /register\(MODULE_ID, "lightweightMode"/);
+  assert.match(lightweight, /settings\.set\(CORE_NAMESPACE, NO_CANVAS_KEY, true\)/);
+  assert.match(lightweight, /RELOAD_GUARD_KEY/);
+  assert.doesNotMatch(`${main}\n${lightweight}`, /canvasReady|Hooks\.on\(["']canvas/);
 });
 
 test("las acciones se delegan en adaptadores especializados", () => {

@@ -18,6 +18,7 @@ async function assertNoHorizontalOverflow(page) {
 test.describe("recorridos críticos de Mobile Companion", () => {
   test("navega por las seis vistas sin controles deshabilitados ni desbordamiento", async ({ page }) => {
     await openPreview(page);
+    await expect(page.locator("canvas")).toHaveCount(0);
     const navigation = page.getByRole("navigation", { name: "Navegación" });
     await expect(navigation.getByRole("button")).toHaveCount(6);
 
@@ -190,6 +191,39 @@ test.describe("recorridos críticos de Mobile Companion", () => {
     const overlayCard = page.locator(".roll-result-overlay__card");
     await expect(overlayCard).toBeVisible();
     await expect(overlayCard).toHaveCSS("animation-name", "none");
+  });
+});
+
+test.describe("Mobile Lightweight Mode", () => {
+  test("la primera entrada móvil activa noCanvas con una sola recarga", async ({ page }) => {
+    await page.goto("/dev/lightweight-mode-preview.html?mobile=true&noCanvas=false");
+    await expect(page.locator('[data-state="status"]')).toHaveText("active");
+    await expect(page.locator('[data-state="noCanvas"]')).toHaveText("true");
+    await expect(page.locator('[data-state="reloads"]')).toHaveText("1");
+    await expect(page.locator('[data-state="sets"]')).toHaveText("1");
+    await page.reload();
+    await expect(page.locator('[data-state="reloads"]')).toHaveText("1");
+    await expect(page.locator('[data-state="sets"]')).toHaveText("1");
+  });
+
+  test("escritorio no toca noCanvas", async ({ page }) => {
+    await page.goto("/dev/lightweight-mode-preview.html?mobile=false&noCanvas=false");
+    await expect(page.locator('[data-state="status"]')).toHaveText("desktop");
+    await expect(page.locator('[data-state="noCanvas"]')).toHaveText("false");
+    await expect(page.locator('[data-state="reloads"]')).toHaveText("0");
+    await expect(page.locator('[data-state="sets"]')).toHaveText("0");
+  });
+
+  test("restaurar mantiene el canvas activo en las siguientes cargas", async ({ page }) => {
+    await page.goto("/dev/lightweight-mode-preview.html?mobile=true&noCanvas=false");
+    await expect(page.locator('[data-state="noCanvas"]')).toHaveText("true");
+    await page.getByRole("button", { name: "Restaurar canvas" }).click();
+    await expect(page.locator('[data-state="status"]')).toHaveText("disabled");
+    await expect(page.locator('[data-state="noCanvas"]')).toHaveText("false");
+    await expect(page.locator('[data-state="reloads"]')).toHaveText("2");
+    await page.reload();
+    await expect(page.locator('[data-state="noCanvas"]')).toHaveText("false");
+    await expect(page.locator('[data-state="reloads"]')).toHaveText("2");
   });
 });
 

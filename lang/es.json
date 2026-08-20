@@ -56,6 +56,11 @@
     },
     "Identity": { "Level": "Nivel {level}" },
     "Inventory": { "Currency": "Monedas", "Equipped": "Equipado", "Weight": "Carga" },
+    "Lightweight": {
+      "Activating": "Mobile Companion: activando modo ligero...",
+      "Error": "Mobile Companion no pudo cambiar el modo del canvas.",
+      "Restoring": "Mobile Companion: restaurando el canvas..."
+    },
     "RollResult": { "Modifier": "Modificador", "NaturalRoll": "D20", "Total": "Total" },
     "Rest": {
       "Confirm": "Se aplicará un descanso completo de 8 horas mediante las reglas de PF1. Se restaurarán la vida y los usos diarios correspondientes. ¿Continuar?",
@@ -77,6 +82,10 @@
       "ForceMobile": {
         "Hint": "Abre Mobile Companion aunque el dispositivo no cumpla la detección automática de pantalla táctil estrecha.",
         "Name": "Forzar modo móvil"
+      },
+      "LightweightMode": {
+        "Hint": "En modo móvil desactiva el canvas WebGL y recarga una vez. Desmarca esta opción para restaurar el canvas en este navegador.",
+        "Name": "Modo ligero móvil automático"
       },
       "OverlayDuration": {
         "Hint": "Tiempo durante el que permanecen visibles los resultados de tiradas y las confirmaciones de acciones.",

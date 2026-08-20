@@ -36,6 +36,11 @@
     },
     "Identity": { "Level": "Level {level}" },
     "Inventory": { "Currency": "Currency", "Equipped": "Equipped", "Weight": "Load" },
+    "Lightweight": {
+      "Activating": "Mobile Companion: enabling lightweight mode...",
+      "Error": "Mobile Companion could not change the canvas mode.",
+      "Restoring": "Mobile Companion: restoring the canvas..."
+    },
     "RollResult": { "Modifier": "Modifier", "NaturalRoll": "D20", "Total": "Total" },
     "Rest": {
       "Confirm": "PF1 will apply a full 8-hour rest, restoring health and the corresponding daily uses. Continue?",
@@ -56,6 +61,10 @@
       "ForceMobile": {
         "Hint": "Open Mobile Companion even when the device does not match the automatic narrow touchscreen detection.",
         "Name": "Force mobile mode"
+      },
+      "LightweightMode": {
+        "Hint": "Disables the WebGL canvas in mobile mode and reloads once. Uncheck it to restore the canvas in this browser.",
+        "Name": "Automatic mobile lightweight mode"
       },
       "OverlayDuration": {
         "Hint": "How long roll results and action confirmations remain visible.",

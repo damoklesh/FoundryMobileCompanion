@@ -1,4 +1,5 @@
 import { MobileCompanionApp } from "./mobile-companion-app.mjs";
+import { MobileLightweightModeService } from "./mobile-lightweight-mode-service.mjs";
 import { FoundryChatAdapter } from "./adapters/foundry-chat-adapter.mjs";
 import { FoundryRollAdapter } from "./adapters/foundry-roll-adapter.mjs";
 import { PF1AttackAdapter } from "./adapters/pf1-attack-adapter.mjs";
@@ -12,6 +13,7 @@ const MOBILE_QUERY = "(max-width: 900px) and (pointer: coarse)";
 
 let mobileApp = null;
 let mediaQuery = null;
+const lightweightMode = new MobileLightweightModeService();
 
 Hooks.once("init", () => {
   game.settings.register(MODULE_ID, "forceMobile", {
@@ -22,6 +24,19 @@ Hooks.once("init", () => {
     type: Boolean,
     default: false,
     onChange: () => syncMobileMode()
+  });
+
+  game.settings.register(MODULE_ID, "lightweightMode", {
+    name: "MOBILE_COMPANION.Settings.LightweightMode.Name",
+    hint: "MOBILE_COMPANION.Settings.LightweightMode.Hint",
+    scope: "client",
+    config: true,
+    type: Boolean,
+    default: true,
+    onChange: async (enabled) => {
+      if (!enabled) await lightweightMode.restore();
+      else await syncMobileMode();
+    }
   });
 
   game.settings.register(MODULE_ID, "favorites", {
@@ -78,12 +93,19 @@ function shouldUseMobileMode() {
 }
 
 async function syncMobileMode({ notify = false } = {}) {
-  if (!shouldUseMobileMode()) {
+  const mobileMode = shouldUseMobileMode();
+  if (!mobileMode) {
     document.body.classList.remove("mobile-companion-active");
     if (mobileApp) await mobileApp.close({ animate: false });
     mobileApp = null;
     return;
   }
+
+  const lightweight = await lightweightMode.ensure({
+    mobileMode,
+    enabled: game.settings.get(MODULE_ID, "lightweightMode")
+  });
+  if (lightweight.reloading) return;
 
   if (game.system.id !== "pf1") {
     document.body.classList.remove("mobile-companion-active");

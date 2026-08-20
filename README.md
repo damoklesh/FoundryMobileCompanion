@@ -5,6 +5,7 @@ Módulo mini-POC para usar Pathfinder 1e desde un teléfono sin crear un cliente
 ## Funcionalidad incluida
 
 - Detección automática de pantalla móvil y ajuste cliente **Forzar modo móvil**.
+- Modo ligero automático por navegador: al entrar en modo móvil activa `core.noCanvas`, evita cargar el renderer WebGL y realiza una única recarga controlada.
 - Personaje obtenido mediante `game.user.character`, respetando ownership de Foundry.
 - Retrato, nombre, raza/clase/nivel, CA normal, HP actual/máximo y salvaciones PF1.
 - Tiradas de Fortaleza, Reflejos y Voluntad mediante `ActorPF.rollSavingThrow()`.
@@ -25,6 +26,7 @@ Módulo mini-POC para usar Pathfinder 1e desde un teléfono sin crear un cliente
 - Tirada de iniciativa desde Principal mediante `ActorPF.rollInitiative({ createCombatants: true, skipDialog: true })`; PF1 conserva la creación del combatiente, el tracker y el ChatMessage.
 - Constructor de tiradas libres con d4, d6, d8, d10, d12, d20 y d100, cantidades y modificador. Evalúa con `Roll` y publica con `Roll.toMessage()`.
 - El constructor de dados es deliberadamente efímero: no guarda presets, fórmulas ni la última selección y vuelve a `1d20` al abrirse.
+- Arranque independiente de `canvasReady`: ficha, habilidades, conjuros, ataques, inventario y chat consumen documentos y APIs de Foundry/PF1.
 - Estados vacíos, feedback de ejecución, protección de doble toque y soporte para `prefers-reduced-motion`.
 - Duración del feedback configurable por cliente entre 1 y 5 segundos.
 - UI responsive inspirada en la maqueta medieval, con soporte para safe areas y orientación horizontal.
@@ -128,9 +130,18 @@ El acceso remoto, HTTPS, certificados y red deben estar configurados previamente
 1. Entra al mundo con un usuario que tenga personaje asignado.
 2. Abre **Game Settings → Configure Settings → Module Settings**.
 3. Activa **Forzar modo móvil**.
-4. Ajusta **Duración del feedback (ms)** si deseas cambiar cuánto permanecen visibles los overlays.
-5. La pantalla Mobile Companion aparecerá aunque el viewport no sea móvil.
-6. En un dispositivo con ratón aparece un pequeño botón de pantalla en la esquina superior derecha para desactivar el modo forzado.
+4. Mantén activado **Modo ligero móvil automático** para probar también `core.noCanvas`; la primera activación recarga la página una vez.
+5. Ajusta **Duración del feedback (ms)** si deseas cambiar cuánto permanecen visibles los overlays.
+6. La pantalla Mobile Companion aparecerá aunque el viewport no sea móvil.
+7. En un dispositivo con ratón aparece un pequeño botón de pantalla en la esquina superior derecha para desactivar el modo forzado.
+
+### Restaurar el canvas en este navegador
+
+1. Abre **Game Settings → Configure Settings → Module Settings**.
+2. Desmarca **Modo ligero móvil automático** y guarda los cambios.
+3. Mobile Companion establece `core.noCanvas` a `false` y recarga la página una vez.
+
+La preferencia es de alcance `client`: solo afecta al navegador actual. Mientras permanezca desmarcada, Mobile Companion no volverá a desactivar el canvas aunque se fuerce el modo móvil. Volver a marcarla reactiva el comportamiento automático.
 
 ## Actualización del módulo
 
@@ -184,7 +195,7 @@ Playwright inicia automáticamente el servidor local de `dev/preview.html`. El p
 http://127.0.0.1:4173/dev/preview.html?naturalRoll=14&duration=5000
 ```
 
-Las capturas de referencia versionadas cubren las seis vistas y el constructor de dados en `390 × 844` y `844 × 390`. Las pruebas funcionales cubren navegación, búsqueda, estados vacíos, filtros, favoritos, spellbooks, habilidades con IDs compuestos, lanzamiento explícito, descanso, iniciativa, tiradas libres sin persistencia, protección de doble pulsación, movimiento reducido, privacidad del chat, feedback temporal y ausencia de desplazamientos del layout.
+Las capturas de referencia versionadas cubren las seis vistas y el constructor de dados en `390 × 844` y `844 × 390`. Las pruebas funcionales cubren navegación sin canvas, activación y restauración del modo ligero, anti-bucle de recarga, búsqueda, estados vacíos, filtros, favoritos, spellbooks, habilidades con IDs compuestos, lanzamiento explícito, descanso, iniciativa, tiradas libres sin persistencia, protección de doble pulsación, movimiento reducido, privacidad del chat, feedback temporal y ausencia de desplazamientos del layout.
 
 ## Integración continua
 
