@@ -16,8 +16,33 @@
   --mc-safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-body.mobile-companion-active {
+body.mobile-companion-mode {
   overflow: hidden;
+}
+
+/* Foundry v13 chrome: se oculta solo durante Mobile Companion Mode. Las
+   ventanas ApplicationV2/Dialog no se incluyen para conservar los diálogos PF1. */
+body.mobile-companion-mode :is(
+  #sidebar,
+  #ui-left,
+  #ui-right,
+  #ui-bottom,
+  #navigation,
+  #scene-navigation,
+  #controls,
+  #scene-controls,
+  #hotbar,
+  #chat,
+  #chat-controls,
+  #chat-form,
+  #players,
+  #camera-views,
+  #pause,
+  #logo,
+  #fps
+) {
+  display: none !important;
+  pointer-events: none !important;
 }
 
 #mobile-companion {

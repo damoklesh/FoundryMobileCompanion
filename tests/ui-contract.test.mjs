@@ -6,6 +6,7 @@ const template = await readFile("templates/mobile-companion.hbs", "utf8");
 const main = await readFile("scripts/main.mjs", "utf8");
 const overlay = await readFile("scripts/roll-result-overlay.mjs", "utf8");
 const lightweight = await readFile("scripts/mobile-lightweight-mode-service.mjs", "utf8");
+const isolation = await readFile("scripts/mobile-ui-isolation-service.mjs", "utf8");
 const css = await readFile("styles/mobile-companion.css", "utf8");
 
 test("la plantilla expone las tres salvaciones como acciones PF1", () => {
@@ -44,6 +45,17 @@ test("el modo ligero se resuelve antes de crear la aplicación y sin canvasReady
   assert.match(lightweight, /settings\.set\(CORE_NAMESPACE, NO_CANVAS_KEY, true\)/);
   assert.match(lightweight, /RELOAD_GUARD_KEY/);
   assert.doesNotMatch(`${main}\n${lightweight}`, /canvasReady|Hooks\.on\(["']canvas/);
+});
+
+test("Mobile Companion Mode aísla el chrome de Foundry sin ocultar diálogos", () => {
+  assert.match(main, /MobileUiIsolationService/);
+  assert.ok(main.indexOf("mobileUiIsolation.sync") < main.indexOf("lightweightMode.ensure"));
+  assert.match(isolation, /mobile-companion-mode/);
+  for (const selector of ["#sidebar", "#ui-left", "#ui-right", "#hotbar", "#chat-form", "#players", "#pause"]) {
+    assert.match(css, new RegExp(selector));
+  }
+  assert.match(css, /body\.mobile-companion-mode[\s\S]*pointer-events:\s*none\s*!important/);
+  assert.doesNotMatch(css, /body\.mobile-companion-mode[\s\S]*?\.application[\s\S]*?display:\s*none/);
 });
 
 test("las acciones se delegan en adaptadores especializados", () => {

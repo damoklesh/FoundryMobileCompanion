@@ -6,6 +6,7 @@ Módulo mini-POC para usar Pathfinder 1e desde un teléfono sin crear un cliente
 
 - Detección automática de pantalla móvil y ajuste cliente **Forzar modo móvil**.
 - Modo ligero automático por navegador: al entrar en modo móvil activa `core.noCanvas`, evita cargar el renderer WebGL y realiza una única recarga controlada.
+- Modo inmersivo mediante `MobileUiIsolationService`: oculta sidebar, controles, navegación, hotbar, chat nativo, lista de jugadores y pausa mientras Mobile Companion está activo, y los restaura al volver a escritorio.
 - Personaje obtenido mediante `game.user.character`, respetando ownership de Foundry.
 - Retrato, nombre, raza/clase/nivel, CA normal, HP actual/máximo y salvaciones PF1.
 - Tiradas de Fortaleza, Reflejos y Voluntad mediante `ActorPF.rollSavingThrow()`.

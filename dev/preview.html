@@ -12,7 +12,17 @@
     button, input { font: inherit; }
   </style>
 </head>
-<body class="mobile-companion-active">
+<body class="mobile-companion-mode">
+  <aside id="sidebar" data-preview-foundry-ui>Foundry sidebar</aside>
+  <div id="ui-left" data-preview-foundry-ui>Foundry controls</div>
+  <div id="ui-right" data-preview-foundry-ui>Foundry sidebar wrapper</div>
+  <div id="ui-bottom" data-preview-foundry-ui>Foundry bottom UI</div>
+  <nav id="navigation" data-preview-foundry-ui>Foundry scenes</nav>
+  <menu id="controls" data-preview-foundry-ui>Foundry scene controls</menu>
+  <div id="hotbar" data-preview-foundry-ui>Foundry hotbar</div>
+  <form id="chat-form" data-preview-foundry-ui>Foundry chat input</form>
+  <section id="players" data-preview-foundry-ui>Foundry players</section>
+  <div id="pause" data-preview-foundry-ui>Game Paused</div>
   <section id="mobile-companion"><div class="window-content"><div class="mc-shell" id="preview-shell"></div></div></section>
   <script type="module" src="./preview-app.mjs"></script>
 </body>

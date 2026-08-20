@@ -16,6 +16,21 @@ async function assertNoHorizontalOverflow(page) {
 }
 
 test.describe("recorridos críticos de Mobile Companion", () => {
+  test("el modo inmersivo oculta el chrome de Foundry y restaura desktop", async ({ page }) => {
+    await openPreview(page);
+    await expect(page.locator("body")).toHaveClass(/mobile-companion-mode/);
+    const foundryChrome = page.locator("[data-preview-foundry-ui]");
+    await expect(foundryChrome).toHaveCount(10);
+    for (const element of await foundryChrome.all()) await expect(element).toBeHidden();
+
+    await page.getByRole("button", { name: "Habilidades" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Habilidades" })).toBeVisible();
+
+    await page.evaluate(() => document.body.classList.remove("mobile-companion-mode"));
+    await expect(page.locator("#sidebar")).toBeVisible();
+    await expect(page.locator("#pause")).toBeVisible();
+  });
+
   test("navega por las siete vistas sin desbordamiento", async ({ page }) => {
     await openPreview(page);
     await expect(page.locator("canvas")).toHaveCount(0);

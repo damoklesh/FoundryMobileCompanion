@@ -1,5 +1,6 @@
 import { MobileCompanionApp } from "./mobile-companion-app.mjs";
 import { MobileLightweightModeService } from "./mobile-lightweight-mode-service.mjs";
+import { MobileUiIsolationService } from "./mobile-ui-isolation-service.mjs";
 import { FoundryChatAdapter } from "./adapters/foundry-chat-adapter.mjs";
 import { FoundryRollAdapter } from "./adapters/foundry-roll-adapter.mjs";
 import { FoundryTacticalMapAdapter } from "./adapters/foundry-tactical-map-adapter.mjs";
@@ -15,6 +16,7 @@ const MOBILE_QUERY = "(max-width: 900px) and (pointer: coarse)";
 let mobileApp = null;
 let mediaQuery = null;
 const lightweightMode = new MobileLightweightModeService();
+const mobileUiIsolation = new MobileUiIsolationService();
 
 Hooks.once("init", () => {
   game.settings.register(MODULE_ID, "forceMobile", {
@@ -109,8 +111,8 @@ function shouldUseMobileMode() {
 
 async function syncMobileMode({ notify = false } = {}) {
   const mobileMode = shouldUseMobileMode();
+  mobileUiIsolation.sync(mobileMode);
   if (!mobileMode) {
-    document.body.classList.remove("mobile-companion-active");
     if (mobileApp) await mobileApp.close({ animate: false });
     mobileApp = null;
     return;
@@ -123,7 +125,7 @@ async function syncMobileMode({ notify = false } = {}) {
   if (lightweight.reloading) return;
 
   if (game.system.id !== "pf1") {
-    document.body.classList.remove("mobile-companion-active");
+    mobileUiIsolation.removeMobileMode();
     if (notify) ui.notifications.error(game.i18n.localize("MOBILE_COMPANION.Errors.PF1Only"));
     return;
   }
@@ -159,6 +161,5 @@ async function syncMobileMode({ notify = false } = {}) {
 
   if (mobileApp) await mobileApp.close({ animate: false });
   mobileApp = new MobileCompanionApp(appOptions);
-  document.body.classList.add("mobile-companion-active");
   mobileApp.render({ force: true });
 }
