@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const tabs = ["Principal", "Ataques", "Inventario", "Habilidades", "Conjuros", "Chat"];
+const tabs = ["Principal", "Mapa", "Ataques", "Inventario", "Habilidades", "Conjuros", "Chat"];
 
 async function openPreview(page, parameters = "") {
   await page.goto(`/dev/preview.html${parameters ? `?${parameters}` : ""}`);
@@ -16,11 +16,11 @@ async function assertNoHorizontalOverflow(page) {
 }
 
 test.describe("recorridos críticos de Mobile Companion", () => {
-  test("navega por las seis vistas sin controles deshabilitados ni desbordamiento", async ({ page }) => {
+  test("navega por las siete vistas sin desbordamiento", async ({ page }) => {
     await openPreview(page);
     await expect(page.locator("canvas")).toHaveCount(0);
     const navigation = page.getByRole("navigation", { name: "Navegación" });
-    await expect(navigation.getByRole("button")).toHaveCount(6);
+    await expect(navigation.getByRole("button")).toHaveCount(7);
 
     for (const tab of tabs) {
       const button = navigation.getByRole("button", { name: tab });
@@ -30,6 +30,24 @@ test.describe("recorridos críticos de Mobile Companion", () => {
       if (tab !== "Principal") await expect(page.getByRole("heading", { level: 1, name: tab })).toBeVisible();
       await assertNoHorizontalOverflow(page);
     }
+  });
+
+  test("mapa táctico localiza al personaje, oculta enemigos y confirma movimiento", async ({ page }) => {
+    await openPreview(page, "tab=map&duration=350");
+    await expect(page.locator("canvas")).toHaveCount(0);
+    await expect(page.getByText("Cripta de los Susurros")).toBeVisible();
+    await expect(page.locator('.mc-map-token[title^="Thorgar"]')).toBeVisible();
+    await expect(page.locator('.mc-map-token[title^="Lysandra"]')).toBeVisible();
+    await expect(page.getByText("Esqueleto")).toHaveCount(0);
+    await expect(page.locator(".mc-map-scene > b")).toHaveText("E9");
+
+    await page.getByRole("button", { name: "Mover" }).click();
+    await page.getByRole("gridcell", { name: "F9" }).click();
+    await expect(page.getByText("≈ 5 ft")).toBeVisible();
+    await page.getByRole("button", { name: "Confirmar" }).click();
+    await expect(page.getByRole("status")).toContainText("Posición actual: F9");
+    await expect(page.locator(".mc-map-scene > b")).toHaveText("F9");
+    await assertNoHorizontalOverflow(page);
   });
 
   test("habilidades busca, filtra, conserva IDs compuestos y muestra RollResultOverlay", async ({ page }) => {
@@ -229,7 +247,7 @@ test.describe("Mobile Lightweight Mode", () => {
 
 test.describe("correspondencia visual con las maquetas", () => {
   for (const [tab, query] of [
-    ["main", ""], ["attacks", "tab=attacks"], ["inventory", "tab=inventory"],
+    ["main", ""], ["map", "tab=map"], ["attacks", "tab=attacks"], ["inventory", "tab=inventory"],
     ["skills", "tab=skills"], ["spells", "tab=spells"], ["chat", "tab=chat"]
   ]) {
     test(`${tab} mantiene el lenguaje visual medieval responsive`, async ({ page }) => {

@@ -5,7 +5,7 @@ import { RollResultOverlay } from "../scripts/roll-result-overlay.mjs";
 const portrait = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 500'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop stop-color='%23806a4d'/%3E%3Cstop offset='1' stop-color='%2317110d'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='500' height='500' fill='url(%23g)'/%3E%3Ccircle cx='250' cy='185' r='85' fill='%2332261f'/%3E%3Cpath d='M80 500c20-145 92-220 170-220s150 75 170 220' fill='%23251c18'/%3E%3Cpath d='M135 420l115-115 115 115' fill='none' stroke='%23957a4e' stroke-width='18'/%3E%3C/svg%3E";
 
 const tabs = [
-  ["main", "Principal", "fa-shield-halved"], ["attacks", "Ataques", "fa-khanda"],
+  ["main", "Principal", "fa-shield-halved"], ["map", "Mapa", "fa-map-location-dot"], ["attacks", "Ataques", "fa-khanda"],
   ["inventory", "Inventario", "fa-box-open"], ["skills", "Habilidades", "fa-brain"],
   ["spells", "Conjuros", "fa-fire-flame-curved"], ["chat", "Chat", "fa-comments"]
 ];
@@ -65,7 +65,10 @@ const state = {
   favorites: { skills: new Set(["per"]), spells: new Set(["magic-missile"]), attacks: new Set(["rapier:attack"]) },
   diceOpen: false,
   dice: { 20: 1, 4: 0, 6: 0, 8: 0, 10: 0, 12: 0, 100: 0 },
-  modifier: 0
+  modifier: 0,
+  mapMove: false,
+  mapSelected: null,
+  mapPosition: { i: 8, j: 4 }
 };
 
 const params = new URLSearchParams(location.search);
@@ -111,6 +114,39 @@ function mainView() {
     <section class="mc-vitals" aria-label="Defensa y vida"><article class="mc-stat mc-ac"><h2>CA</h2><strong>21</strong><i class="fa-solid fa-shield-halved"></i></article><article class="mc-stat mc-health"><h2>Vida</h2><p><strong>34</strong><span>/ 42</span></p><div class="mc-health-bar" role="progressbar" aria-valuemin="0" aria-valuemax="42" aria-valuenow="34"><span style="width:81%"></span></div></article></section>
     <section class="mc-saves" aria-labelledby="preview-saves-heading"><div class="mc-section-title"><span></span><h2 id="preview-saves-heading">Salvaciones</h2><span></span></div><div class="mc-save-grid">${[["Fortaleza",8,"fa-shield"],["Reflejos",5,"fa-feather-pointed"],["Voluntad",10,"fa-brain"]].map(([label,modifier,icon]) => `<button data-preview-roll data-label="${label}" data-modifier="${modifier}" aria-label="Tirar ${label} +${modifier}"><span class="mc-save-label">${label}</span><strong>+${modifier}</strong><small><i class="fa-solid ${icon}"></i></small></button>`).join("")}</div></section>
     <section class="mc-character-actions" aria-label="Acciones del personaje"><button type="button" data-preview-initiative aria-label="Iniciativa"><i class="fa-solid fa-flag-checkered"></i><span>Iniciativa</span></button><button type="button" data-preview-dice-open aria-label="Dados"><i class="fa-solid fa-dice"></i><span>Dados</span></button><button type="button" data-preview-use="Descanso" data-label="Descansar" aria-label="Descansar"><i class="fa-solid fa-bed"></i><span>Descansar</span></button></section>`;
+}
+
+function mapColumnName(index) {
+  let value = index + 1;
+  let label = "";
+  while (value > 0) {
+    value -= 1;
+    label = String.fromCharCode(65 + (value % 26)) + label;
+    value = Math.floor(value / 26);
+  }
+  return label;
+}
+
+function mapLabel({ i, j }) {
+  return `${mapColumnName(j)}${i + 1}`;
+}
+
+function mapView() {
+  const startI = Math.max(0, state.mapPosition.i - 4);
+  const startJ = Math.max(0, state.mapPosition.j - 4);
+  const columns = Array.from({ length: 9 }, (_, index) => startJ + index);
+  const rows = Array.from({ length: 9 }, (_, index) => startI + index);
+  const ally = { i: state.mapPosition.i + 1, j: state.mapPosition.j - 2 };
+  const cells = rows.map((i) => `<span class="mc-grid-row" aria-hidden="true">${i + 1}</span>${columns.map((j) => {
+    const own = i === state.mapPosition.i && j === state.mapPosition.j;
+    const isAlly = i === ally.i && j === ally.j;
+    const selected = state.mapSelected?.i === i && state.mapSelected?.j === j;
+    const token = own || isAlly;
+    return `<button type="button" class="mc-map-cell ${own ? "is-current" : ""} ${selected ? "is-selected" : ""} ${token ? "has-token" : ""}" role="gridcell" data-preview-map-cell data-map-row="${i}" data-map-column="${j}" aria-label="${mapLabel({ i, j })}${own ? ", Thorgar Ironwolf" : isAlly ? ", Lysandra" : ""}" ${state.mapMove && !own ? "" : "disabled"}>${token ? `<span class="mc-map-token ${own ? "is-own" : "is-ally"}" title="${own ? "Thorgar Ironwolf" : "Lysandra"} · ${mapLabel({ i, j })}"><img src="${portrait}" alt=""><i class="fa-solid ${own ? "fa-shield-halved" : "fa-user-group"}"></i></span>` : ""}${selected ? '<i class="fa-solid fa-location-crosshairs mc-map-target"></i>' : ""}</button>`;
+  }).join("")}`).join("");
+  const selectedLabel = state.mapSelected ? mapLabel(state.mapSelected) : "";
+  const distance = state.mapSelected ? Math.max(Math.abs(state.mapSelected.i - state.mapPosition.i), Math.abs(state.mapSelected.j - state.mapPosition.j)) * 5 : 0;
+  return `${header("Mapa")}<section class="mc-map-view" data-view="map"><h2 class="mc-visually-hidden">Mapa</h2><header class="mc-map-scene"><span><i class="fa-solid fa-map-location-dot"></i></span><div><small>Escena activa</small><strong>Cripta de los Susurros</strong></div><b>${mapLabel(state.mapPosition)}</b></header><div class="mc-map-frame"><div class="mc-tactical-grid" role="grid" aria-label="Cuadrícula táctica" style="--mc-map-columns: 9;"><span class="mc-grid-corner"><i class="fa-solid fa-compass"></i></span>${columns.map((j) => `<span class="mc-grid-column">${mapColumnName(j)}</span>`).join("")}${cells}</div></div><div class="mc-map-summary"><span><small>Posición</small><strong>${mapLabel(state.mapPosition)}</strong></span><span><small>Movimiento</small><strong>30 ft</strong></span><span><small>Escala por celda</small><strong>5 ft</strong></span></div><div class="mc-map-legend" aria-label="Leyenda del mapa"><span><i class="mc-legend-token is-own"></i>Tú</span><span><i class="mc-legend-token is-ally"></i>Aliados</span><span><i class="fa-solid fa-eye-slash"></i>Vista abstracta segura</span></div>${state.mapMove ? `<aside class="mc-map-move-panel" aria-live="polite"><div><small>Destino</small><strong>${selectedLabel || "Selecciona una celda"}</strong>${state.mapSelected ? `<span>≈ ${distance} ft</span>` : ""}</div><button type="button" data-preview-map-cancel>Cancelar</button><button type="button" class="is-primary" data-preview-map-confirm ${state.mapSelected ? "" : "disabled"}>Confirmar</button></aside>` : '<div class="mc-map-actions"><button type="button" data-preview-map-center><i class="fa-solid fa-crosshairs"></i>Centrar</button><button type="button" class="is-primary" data-preview-map-begin><i class="fa-solid fa-shoe-prints"></i>Mover</button></div>'}</section>`;
 }
 
 const diceSides = [20, 4, 6, 8, 10, 12, 100];
@@ -174,7 +210,7 @@ function chatView() {
 }
 
 function render() {
-  const view = ({ main: mainView, skills: skillsView, spells: spellsView, attacks: attacksView, inventory: inventoryView, chat: chatView })[state.tab] ?? mainView;
+  const view = ({ main: mainView, map: mapView, skills: skillsView, spells: spellsView, attacks: attacksView, inventory: inventoryView, chat: chatView })[state.tab] ?? mainView;
   shell.innerHTML = `<div class="mc-ornament mc-ornament-top"><span></span><i class="fa-solid fa-diamond"></i><span></span></div><main class="mc-content ${state.tab === "main" ? "" : "mc-content-list"}">${view()}</main>${diceDialog()}<nav class="mc-tabs" aria-label="Navegación">${tabs.map(([id,label,icon]) => `<button type="button" class="${state.tab === id ? "is-active" : ""}" data-preview-tab="${id}" ${state.tab === id ? 'aria-current="page"' : ""}><i class="fa-solid ${icon}"></i><span>${label}</span></button>`).join("")}</nav><div class="mc-ornament mc-ornament-bottom"><span></span><i class="fa-solid fa-diamond"></i><span></span></div>`;
   applyFilter(state.tab);
   if (state.tab === "chat") shell.querySelector(".mc-chat-stream").scrollTop = 0;
@@ -210,6 +246,24 @@ shell.addEventListener("click", (event) => {
   const target = event.target.closest("button");
   if (!target) return;
   if (target.dataset.previewTab) { state.tab = target.dataset.previewTab; render(); return; }
+  if ("previewMapCenter" in target.dataset) { state.mapSelected = null; render(); return; }
+  if ("previewMapBegin" in target.dataset) { state.mapMove = true; state.mapSelected = null; render(); return; }
+  if ("previewMapCancel" in target.dataset) { state.mapMove = false; state.mapSelected = null; render(); return; }
+  if ("previewMapCell" in target.dataset) {
+    state.mapSelected = { i: Number(target.dataset.mapRow), j: Number(target.dataset.mapColumn) };
+    render(); return;
+  }
+  if ("previewMapConfirm" in target.dataset) {
+    const destination = { ...state.mapSelected };
+    runPreviewAction(target, () => {
+      state.mapPosition = destination;
+      state.mapMove = false;
+      state.mapSelected = null;
+      render();
+      actionOverlay.show({ label: "Movimiento completado", detail: `Posición actual: ${mapLabel(destination)}` });
+    });
+    return;
+  }
   if (target.dataset.previewFilter) { state.filters[target.dataset.previewFilter] = target.dataset.filter; render(); return; }
   if (target.dataset.previewBook) { state.spellbook = target.dataset.previewBook; render(); return; }
   if (target.dataset.previewFavorite) {

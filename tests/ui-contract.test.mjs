@@ -13,12 +13,22 @@ test("la plantilla expone las tres salvaciones como acciones PF1", () => {
   assert.match(template, /data-save-id="\{\{id\}\}"/);
 });
 
-test("la navegación expone las seis vistas funcionales", () => {
+test("la navegación expone las siete vistas funcionales", () => {
   assert.match(template, /class="mc-tabs"/);
   assert.match(template, /\{\{#each tabs\}\}/);
-  for (const view of ["skills", "spells", "attacks", "inventory", "chat"]) {
+  for (const view of ["map", "skills", "spells", "attacks", "inventory", "chat"]) {
     assert.match(template, new RegExp(`data-view="${view}"`));
   }
+});
+
+test("el mapa táctico es documental, seguro y no depende del canvas", () => {
+  assert.match(main, /FoundryTacticalMapAdapter/);
+  assert.match(main, /Hooks\.on\("updateToken"/);
+  assert.match(main, /Hooks\.on\("updateScene"/);
+  assert.match(template, /class="mc-tactical-grid"/);
+  assert.match(template, /data-action="selectMapCell"/);
+  assert.match(template, /data-action="confirmMapMove"/);
+  assert.match(css, /\.mc-map-frame[\s\S]*position:\s*relative/);
 });
 
 test("la sincronización observa Actor y cambios de asignación de usuario", () => {

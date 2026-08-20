@@ -61,6 +61,31 @@
       "Error": "Mobile Companion no pudo cambiar el modo del canvas.",
       "Restoring": "Mobile Companion: restaurando el canvas..."
     },
+    "Map": {
+      "Abstract": "Vista abstracta segura",
+      "Allies": "Aliados",
+      "Center": "Centrar",
+      "ConfirmMove": "Confirmar",
+      "Destination": "Destino",
+      "Grid": "Cuadrícula táctica",
+      "Legend": "Leyenda del mapa",
+      "Move": "Mover",
+      "MoveComplete": "Movimiento completado",
+      "MoveCompleteDetail": "Posición actual: {position}",
+      "Movement": "Movimiento",
+      "Position": "Posición",
+      "Scale": "Escala por celda",
+      "Scene": "Escena activa",
+      "SelectCell": "Selecciona una celda",
+      "You": "Tú",
+      "State": {
+        "InvalidScene": "La escena activa no contiene dimensiones utilizables.",
+        "NoScene": "No hay una escena activa disponible para el mapa táctico.",
+        "NoToken": "Tu personaje no tiene un token en la escena activa.",
+        "TokenOutside": "El token de tu personaje queda fuera de los límites representables.",
+        "UnsupportedGrid": "El mini-POC admite por ahora únicamente cuadrículas cuadradas."
+      }
+    },
     "RollResult": { "Modifier": "Modificador", "NaturalRoll": "D20", "Total": "Total" },
     "Rest": {
       "Confirm": "Se aplicará un descanso completo de 8 horas mediante las reglas de PF1. Se restaurarán la vida y los usos diarios correspondientes. ¿Continuar?",
@@ -87,6 +112,10 @@
         "Hint": "En modo móvil desactiva el canvas WebGL y recarga una vez. Desmarca esta opción para restaurar el canvas en este navegador.",
         "Name": "Modo ligero móvil automático"
       },
+      "MapBackground": {
+        "Hint": "Permite cargar el arte estático de las escenas en Mobile Companion. Desactivado por defecto para evitar revelar información del mapa.",
+        "Name": "Permitir arte de mapa en Mobile Companion"
+      },
       "OverlayDuration": {
         "Hint": "Tiempo durante el que permanecen visibles los resultados de tiradas y las confirmaciones de acciones.",
         "Name": "Duración del feedback (ms)"
@@ -101,7 +130,7 @@
     "Stats": { "AC": "CA", "Health": "Vida" },
     "Tabs": {
       "Attacks": "Ataques", "Chat": "Chat", "Inventory": "Inventario",
-      "Main": "Principal", "Skills": "Habilidades", "Spells": "Conjuros"
+      "Main": "Principal", "Map": "Mapa", "Skills": "Habilidades", "Spells": "Conjuros"
     }
   }
 }

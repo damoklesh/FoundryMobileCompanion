@@ -1,0 +1,200 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+import { columnName, GridCoordinateService } from "../scripts/grid-coordinate-service.mjs";
+import { TacticalVisibilityPolicy } from "../scripts/tactical-visibility-policy.mjs";
+import { TokenMovementService } from "../scripts/token-movement-service.mjs";
+import { FoundryTacticalMapAdapter } from "../scripts/adapters/foundry-tactical-map-adapter.mjs";
+
+globalThis.game = {
+  user: { id: "user-1" },
+  i18n: {
+    localize: (key) => key,
+    format: (key, data) => `${key}:${data.position}`
+  }
+};
+
+function fixture({ background = false } = {}) {
+  const grid = {
+    isSquare: true,
+    type: 1,
+    size: 50,
+    sizeX: 50,
+    sizeY: 50,
+    distance: 5,
+    units: "ft",
+    getOffset: ({ x, y }) => ({ i: Math.floor(y / 50), j: Math.floor(x / 50) }),
+    getTopLeftPoint: ({ i, j }) => ({ x: j * 50, y: i * 50 })
+  };
+  const actor = {
+    id: "actor-1",
+    name: "Thorgar",
+    img: "thorgar.webp",
+    isOwner: true,
+    system: { attributes: { speed: { land: { base: 30 } } } },
+    getRollData: () => ({ attributes: { speed: { land: { total: 30 } } } })
+  };
+  const allyActor = {
+    id: "actor-2",
+    img: "ally.webp",
+    testUserPermission: (_user, level) => level === "OBSERVER"
+  };
+  const enemyActor = { id: "actor-3", testUserPermission: () => true };
+  const scene = {
+    id: "scene-1",
+    name: "Cripta de los Susurros",
+    width: 1000,
+    height: 1000,
+    grid,
+    background: { src: "crypt.webp" },
+    getDimensions: () => ({ sceneX: 100, sceneY: 200, sceneWidth: 1000, sceneHeight: 1000 })
+  };
+  const moves = [];
+  const own = {
+    id: "token-1",
+    actorId: actor.id,
+    actor,
+    name: "Thorgar",
+    x: 300,
+    y: 600,
+    width: 1,
+    height: 1,
+    disposition: 1,
+    texture: { src: "thorgar-token.webp" },
+    parent: scene,
+    canUserModify: () => true,
+    async move(point) {
+      moves.push(point);
+      this.x = point.x;
+      this.y = point.y;
+      return true;
+    }
+  };
+  const ally = {
+    id: "token-2", actorId: allyActor.id, actor: allyActor, name: "Lysandra",
+    x: 200, y: 650, width: 1, height: 1, disposition: 1, hidden: false, parent: scene
+  };
+  const enemy = {
+    id: "token-3", actorId: enemyActor.id, actor: enemyActor, name: "Esqueleto",
+    x: 350, y: 600, width: 1, height: 1, disposition: -1, hidden: false, parent: scene
+  };
+  const hiddenAlly = {
+    id: "token-4", actorId: "actor-4", actor: allyActor, name: "Aliado oculto",
+    x: 400, y: 600, width: 1, height: 1, disposition: 1, hidden: true, parent: scene
+  };
+  scene.tokens = [own, ally, enemy, hiddenAlly];
+  const gameRef = { user: globalThis.game.user, scenes: { current: scene } };
+  const adapter = new FoundryTacticalMapAdapter(actor, {
+    gameRef,
+    backgroundEnabled: () => background
+  });
+  return { actor, scene, own, ally, enemy, hiddenAlly, moves, adapter };
+}
+
+test("convierte columnas y coordenadas con padding de Scene", () => {
+  assert.equal(columnName(0), "A");
+  assert.equal(columnName(25), "Z");
+  assert.equal(columnName(26), "AA");
+  assert.equal(columnName(51), "AZ");
+
+  const { scene } = fixture();
+  const service = new GridCoordinateService(scene);
+  assert.deepEqual(service.pointToOffset({ x: 300, y: 600 }), { i: 8, j: 4 });
+  assert.equal(service.label({ i: 8, j: 4 }), "E9");
+  assert.deepEqual(service.offsetToPoint({ i: 8, j: 5 }), { x: 350, y: 600 });
+  assert.equal(service.footprintFits({ i: 18, j: 18 }, 2, 2), true);
+  assert.equal(service.footprintFits({ i: 19, j: 19 }, 2, 2), false);
+});
+
+test("centra una ventana 9x9 y la mantiene dentro de los límites", () => {
+  const { scene } = fixture();
+  const service = new GridCoordinateService(scene);
+  assert.deepEqual(service.viewport({ i: 8, j: 4 }, 9), {
+    rowStart: 4, rowEnd: 13, columnStart: 0, columnEnd: 9,
+    visibleRows: 9, visibleColumns: 9, totalRows: 20, totalColumns: 20
+  });
+  assert.equal(service.viewport({ i: 19, j: 19 }, 9).rowStart, 11);
+  assert.equal(service.viewport({ i: 19, j: 19 }, 9).columnStart, 11);
+});
+
+test("la política muestra personaje y aliados permitidos, nunca enemigos u ocultos", () => {
+  const { actor, own, ally, enemy, hiddenAlly } = fixture();
+  const policy = new TacticalVisibilityPolicy({ user: globalThis.game.user, friendlyDisposition: 1 });
+  assert.equal(policy.canShow(own, actor.id), true);
+  assert.equal(policy.canShow(ally, actor.id), true);
+  assert.equal(policy.canShow(enemy, actor.id), false);
+  assert.equal(policy.canShow(hiddenAlly, actor.id), false);
+});
+
+test("construye el DTO abstracto centrado en E9 sin filtrar enemigos", () => {
+  const { adapter } = fixture();
+  const map = adapter.getMap();
+  assert.equal(map.available, true);
+  assert.equal(map.sceneName, "Cripta de los Susurros");
+  assert.equal(map.positionLabel, "E9");
+  assert.equal(map.rows.length, 9);
+  assert.equal(map.columns.length, 9);
+  assert.deepEqual(map.visibleTokens.map(({ name }) => name), ["Thorgar", "Lysandra"]);
+  assert.equal(map.background, null);
+  assert.equal(map.movementSpeed, 30);
+});
+
+test("solo incorpora el fondo estático cuando el GM lo permite", () => {
+  assert.equal(fixture().adapter.getMap().background, null);
+  const background = fixture({ background: true }).adapter.getMap().background;
+  assert.equal(background.src, "crypt.webp");
+  assert.equal(background.widthPercent > 100, true);
+
+  const video = fixture({ background: true });
+  video.scene.background.src = "animated-map.webm";
+  assert.equal(video.adapter.getMap().background, null);
+});
+
+test("expone estados seguros para escena ausente, token ausente y grid no soportado", () => {
+  const missingScene = fixture();
+  missingScene.adapter.game.scenes.current = null;
+  assert.equal(missingScene.adapter.getMap().code, "NoScene");
+
+  const missingToken = fixture();
+  missingToken.scene.tokens = [];
+  assert.equal(missingToken.adapter.getMap().code, "NoToken");
+
+  const unsupported = fixture();
+  unsupported.scene.grid.isSquare = false;
+  unsupported.scene.grid.type = 2;
+  assert.equal(unsupported.adapter.getMap().code, "UnsupportedGrid");
+});
+
+test("selecciona F9, calcula distancia y mueve únicamente el token propio", async () => {
+  const { adapter, moves } = fixture();
+  const selected = adapter.getMap({ movementMode: true, selectedOffset: { i: 8, j: 5 } });
+  assert.equal(selected.movement.selectedLabel, "F9");
+  assert.equal(selected.movement.distance.value, 5);
+  assert.equal(selected.movement.canConfirm, true);
+
+  const result = await adapter.moveOwnToken({ i: 8, j: 5 });
+  assert.deepEqual(moves, [{ x: 350, y: 600 }]);
+  assert.equal(result.label, "Movimiento completado");
+  assert.equal(adapter.getMap().positionLabel, "F9");
+});
+
+test("TokenMovementService rechaza tokens ajenos y grids no cuadrados", async () => {
+  const { actor, scene, enemy } = fixture();
+  const movement = new TokenMovementService({ actor, user: globalThis.game.user });
+  await assert.rejects(() => movement.move(scene, enemy, { i: 1, j: 1 }), /permiso/);
+  scene.grid.isSquare = false;
+  scene.grid.type = 2;
+  const own = scene.tokens[0];
+  await assert.rejects(() => movement.move(scene, own, { i: 1, j: 1 }), /cuadrículas cuadradas/);
+});
+
+test("el mapa no depende del canvas ni de canvasReady", async () => {
+  const sources = await Promise.all([
+    "scripts/grid-coordinate-service.mjs",
+    "scripts/tactical-visibility-policy.mjs",
+    "scripts/token-movement-service.mjs",
+    "scripts/adapters/foundry-tactical-map-adapter.mjs"
+  ].map((file) => readFile(file, "utf8")));
+  assert.doesNotMatch(sources.join("\n"), /canvasReady|globalThis\.canvas|\bcanvas\./);
+});

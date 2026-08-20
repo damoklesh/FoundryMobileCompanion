@@ -2,6 +2,7 @@ import { MobileCompanionApp } from "./mobile-companion-app.mjs";
 import { MobileLightweightModeService } from "./mobile-lightweight-mode-service.mjs";
 import { FoundryChatAdapter } from "./adapters/foundry-chat-adapter.mjs";
 import { FoundryRollAdapter } from "./adapters/foundry-roll-adapter.mjs";
+import { FoundryTacticalMapAdapter } from "./adapters/foundry-tactical-map-adapter.mjs";
 import { PF1AttackAdapter } from "./adapters/pf1-attack-adapter.mjs";
 import { PF1InventoryAdapter } from "./adapters/pf1-inventory-adapter.mjs";
 import { PF1SkillAdapter } from "./adapters/pf1-skill-adapter.mjs";
@@ -56,6 +57,16 @@ Hooks.once("init", () => {
     range: { min: 1000, max: 5000, step: 100 },
     onChange: () => syncMobileMode()
   });
+
+  game.settings.register(MODULE_ID, "showMapBackground", {
+    name: "MOBILE_COMPANION.Settings.MapBackground.Name",
+    hint: "MOBILE_COMPANION.Settings.MapBackground.Hint",
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: false,
+    onChange: () => mobileApp?.onTacticalMapChanged()
+  });
 });
 
 Hooks.once("ready", async () => {
@@ -82,6 +93,10 @@ Hooks.on("deleteActor", (actor) => {
 Hooks.on("createChatMessage", () => mobileApp?.onChatChanged({ isNew: true }));
 Hooks.on("updateChatMessage", () => mobileApp?.onChatChanged({ isNew: false }));
 Hooks.on("deleteChatMessage", () => mobileApp?.onChatChanged({ isNew: false }));
+Hooks.on("createToken", () => mobileApp?.onTacticalMapChanged());
+Hooks.on("updateToken", () => mobileApp?.onTacticalMapChanged());
+Hooks.on("deleteToken", () => mobileApp?.onTacticalMapChanged());
+Hooks.on("updateScene", () => mobileApp?.onTacticalMapChanged());
 
 function onMediaChange() {
   if (game.settings.get(MODULE_ID, "forceMobile")) return;
@@ -134,7 +149,10 @@ async function syncMobileMode({ notify = false } = {}) {
         skills: new PF1SkillAdapter(actor),
         spells: new PF1SpellAdapter(actor),
         chat: new FoundryChatAdapter(),
-        rolls: new FoundryRollAdapter(actor)
+        rolls: new FoundryRollAdapter(actor),
+        map: new FoundryTacticalMapAdapter(actor, {
+          backgroundEnabled: () => game.settings.get(MODULE_ID, "showMapBackground")
+        })
       }
     };
   }

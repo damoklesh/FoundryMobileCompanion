@@ -9,6 +9,7 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 const TAB_DEFINITIONS = Object.freeze([
   ["main", "MOBILE_COMPANION.Tabs.Main", "fa-shield-halved"],
+  ["map", "MOBILE_COMPANION.Tabs.Map", "fa-map-location-dot"],
   ["attacks", "MOBILE_COMPANION.Tabs.Attacks", "fa-khanda"],
   ["inventory", "MOBILE_COMPANION.Tabs.Inventory", "fa-box-open"],
   ["skills", "MOBILE_COMPANION.Tabs.Skills", "fa-brain"],
@@ -96,6 +97,11 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
       rollInitiative: MobileCompanionApp.#onRollInitiative,
       rollSave: MobileCompanionApp.#onRollSave,
       rollSkill: MobileCompanionApp.#onRollSkill,
+      beginMapMove: MobileCompanionApp.#onBeginMapMove,
+      cancelMapMove: MobileCompanionApp.#onCancelMapMove,
+      centerMap: MobileCompanionApp.#onCenterMap,
+      selectMapCell: MobileCompanionApp.#onSelectMapCell,
+      confirmMapMove: MobileCompanionApp.#onConfirmMapMove,
       setFilter: MobileCompanionApp.#onSetFilter,
       setSpellbook: MobileCompanionApp.#onSetSpellbook,
       toggleFavorite: MobileCompanionApp.#onToggleFavorite,
@@ -124,6 +130,8 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
   #genericRollOverlay;
   #diceBuilderOpen = false;
   #diceSelection = MobileCompanionApp.#defaultDiceSelection();
+  #mapMovementMode = false;
+  #mapSelectedOffset = null;
 
   constructor({
     adapter = null,
@@ -203,6 +211,7 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
       if (view.attacks) result.attacks = this.#attacksContext();
       if (view.inventory) result.inventory = this.#inventoryContext();
       if (view.chat) result.chat = this.#chatContext();
+      if (view.map) result.map = this.#mapContext();
       return result;
     } catch (error) {
       console.error("Mobile Companion | No se pudo preparar la vista", error);
@@ -282,6 +291,18 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
     };
   }
 
+  #mapContext() {
+    const map = this.#adapters.map?.getMap({
+      movementMode: this.#mapMovementMode,
+      selectedOffset: this.#mapSelectedOffset
+    });
+    return map ?? {
+      available: false,
+      code: "NoScene",
+      message: game.i18n.localize("MOBILE_COMPANION.Map.State.NoScene")
+    };
+  }
+
   _onRender(context, options) {
     super._onRender?.(context, options);
     const root = this.element;
@@ -330,15 +351,67 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
     }
   }
 
+  async onTacticalMapChanged() {
+    if (this.#activeTab !== "map") return;
+    await this.render({ force: true });
+  }
+
   static async #onChangeTab(_event, target) {
     const tabId = target.dataset.tabId;
     if (!TAB_DEFINITIONS.some(([id]) => id === tabId)) return;
     this.#activeTab = tabId;
+    if (tabId !== "map") {
+      this.#mapMovementMode = false;
+      this.#mapSelectedOffset = null;
+    }
     if (tabId === "chat") {
       this.#unreadChat = 0;
       this.#chatStickToBottom = true;
     }
     await this.render({ force: true });
+  }
+
+  static async #onCenterMap() {
+    this.#mapSelectedOffset = null;
+    await this.render({ force: true });
+  }
+
+  static async #onBeginMapMove() {
+    this.#mapMovementMode = true;
+    this.#mapSelectedOffset = null;
+    await this.render({ force: true });
+  }
+
+  static async #onCancelMapMove() {
+    this.#mapMovementMode = false;
+    this.#mapSelectedOffset = null;
+    await this.render({ force: true });
+  }
+
+  static async #onSelectMapCell(_event, target) {
+    if (!this.#mapMovementMode) return;
+    const i = Number(target.dataset.mapRow);
+    const j = Number(target.dataset.mapColumn);
+    if (!Number.isInteger(i) || !Number.isInteger(j)) return;
+    this.#mapSelectedOffset = { i, j };
+    await this.render({ force: true });
+  }
+
+  static async #onConfirmMapMove(_event, target) {
+    if (!this.#mapMovementMode || !this.#mapSelectedOffset || !this.#adapters.map) return;
+    setBusy(target, true);
+    try {
+      const feedback = await this.#adapters.map.moveOwnToken(this.#mapSelectedOffset);
+      this.#mapMovementMode = false;
+      this.#mapSelectedOffset = null;
+      if (feedback) this.#actionFeedbackOverlay.show(feedback);
+      await this.render({ force: true });
+    } catch (error) {
+      console.error("Mobile Companion | Error al mover el token", error);
+      ui.notifications.error(error.message);
+    } finally {
+      setBusy(target, false);
+    }
   }
 
   static async #onSetFilter(_event, target) {

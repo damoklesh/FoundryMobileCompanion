@@ -13,7 +13,12 @@ Módulo mini-POC para usar Pathfinder 1e desde un teléfono sin crear un cliente
 - Feedback local mediante `RollResultOverlay`, con d20 natural, modificador y total, sin alterar el layout.
 - Actualización de la pantalla mediante hooks de Foundry, sin polling ni copias del Actor.
 - Reacción a la reasignación o eliminación del personaje del usuario.
-- Seis vistas operativas: Principal, Ataques, Inventario, Habilidades, Conjuros y Chat.
+- Siete vistas operativas: Principal, Mapa, Ataques, Inventario, Habilidades, Conjuros y Chat.
+- Mapa táctico abstracto 9×9 basado exclusivamente en `Scene`, `TokenDocument` y la configuración del grid, compatible con `core.noCanvas`.
+- Localización del token propio mediante coordenadas humanas (`E9`), aliados autorizados y exclusión conservadora de enemigos y tokens ocultos.
+- Movimiento del token propio con selección de destino, previsualización de distancia y confirmación mediante `TokenDocument.move()`.
+- Sincronización del mapa mediante hooks documentales de escenas y tokens, sin polling ni `canvasReady`.
+- Fondo estático opcional, desactivado por defecto y controlado por el GM mediante **Permitir arte de mapa en Mobile Companion**.
 - Habilidades estándar y subhabilidades dinámicas mediante `actor.allSkills`, `getSkillInfo()` y `rollSkill()`.
 - Spellbooks reales, espacios, disponibilidad y lanzamiento mediante `ItemSpellPF.use()`.
 - Botón **Lanzar** explícito en cada conjuro disponible, con bloqueo visual mientras PF1 resuelve la acción.
@@ -31,7 +36,7 @@ Módulo mini-POC para usar Pathfinder 1e desde un teléfono sin crear un cliente
 - Duración del feedback configurable por cliente entre 1 y 5 segundos.
 - UI responsive inspirada en la maqueta medieval, con soporte para safe areas y orientación horizontal.
 
-Fuera del alcance actual: editar HP o equipamiento, mapa/canvas, movimiento táctico, gestión avanzada del combate, presets de dados, envío/edición de chat, aplicación nativa, REST, backend y WebSocket propio.
+Fuera del alcance actual: editar HP o equipamiento, render WebGL del mapa, enemigos/fog/visión, paredes visibles, grids hexagonales, reglas avanzadas de movimiento, gestión avanzada del combate, presets de dados, envío/edición de chat, aplicación nativa, REST, backend y WebSocket propio.
 
 ## Requisitos
 
@@ -116,12 +121,14 @@ Mobile Companion nunca busca otro Actor ni eleva permisos: utiliza exclusivament
 2. Selecciona el mundo e inicia sesión con el usuario del jugador.
 3. Cuando el mundo termine de cargar, Mobile Companion se abrirá automáticamente si detecta una pantalla táctil estrecha.
 4. Comprueba nombre, retrato, CA, vida y las tres salvaciones.
-5. Recorre las seis pestañas y prueba búsqueda, filtros y favoritos.
-6. Toca una salvación o habilidad y comprueba que el overlay temporal muestra el d20 natural, el modificador y el total.
-7. Pulsa **Iniciativa** y confirma que PF1 añade o actualiza el personaje en el tracker de combate y publica su tirada.
-8. Abre **Dados**, construye `1d20 + 2d4`, pulsa **Tirar** y comprueba el resultado local y el mensaje normal de Foundry. Al volver a abrirlo debe mostrar de nuevo `1d20`.
-9. Usa un conjuro, ataque o consumible y verifica que PF1 publica su mensaje normal en chat.
-10. Comprueba que la pestaña Chat solo muestra contenido que Foundry permite ver y que no ofrece controles de envío.
+5. Recorre las siete pestañas y prueba búsqueda, filtros y favoritos.
+6. En **Mapa**, comprueba que el personaje aparece centrado, que solo se muestran aliados permitidos y que el mapa funciona con el canvas desactivado.
+7. Pulsa **Mover**, selecciona una celda y confirma. Verifica desde el cliente del GM que Foundry ha sincronizado el movimiento del token propio.
+8. Toca una salvación o habilidad y comprueba que el overlay temporal muestra el d20 natural, el modificador y el total.
+9. Pulsa **Iniciativa** y confirma que PF1 añade o actualiza el personaje en el tracker de combate y publica su tirada.
+10. Abre **Dados**, construye `1d20 + 2d4`, pulsa **Tirar** y comprueba el resultado local y el mensaje normal de Foundry. Al volver a abrirlo debe mostrar de nuevo `1d20`.
+11. Usa un conjuro, ataque o consumible y verifica que PF1 publica su mensaje normal en chat.
+12. Comprueba que la pestaña Chat solo muestra contenido que Foundry permite ver y que no ofrece controles de envío.
 
 El acceso remoto, HTTPS, certificados y red deben estar configurados previamente para Foundry; este módulo no abre puertos ni crea endpoints.
 
@@ -132,8 +139,9 @@ El acceso remoto, HTTPS, certificados y red deben estar configurados previamente
 3. Activa **Forzar modo móvil**.
 4. Mantén activado **Modo ligero móvil automático** para probar también `core.noCanvas`; la primera activación recarga la página una vez.
 5. Ajusta **Duración del feedback (ms)** si deseas cambiar cuánto permanecen visibles los overlays.
-6. La pantalla Mobile Companion aparecerá aunque el viewport no sea móvil.
-7. En un dispositivo con ratón aparece un pequeño botón de pantalla en la esquina superior derecha para desactivar el modo forzado.
+6. El GM puede activar **Permitir arte de mapa en Mobile Companion** para utilizar la imagen estática de la escena. Déjalo desactivado si el mapa contiene información secreta.
+7. La pantalla Mobile Companion aparecerá aunque el viewport no sea móvil.
+8. En un dispositivo con ratón aparece un pequeño botón de pantalla en la esquina superior derecha para desactivar el modo forzado.
 
 ### Restaurar el canvas en este navegador
 
@@ -195,7 +203,7 @@ Playwright inicia automáticamente el servidor local de `dev/preview.html`. El p
 http://127.0.0.1:4173/dev/preview.html?naturalRoll=14&duration=5000
 ```
 
-Las capturas de referencia versionadas cubren las seis vistas y el constructor de dados en `390 × 844` y `844 × 390`. Las pruebas funcionales cubren navegación sin canvas, activación y restauración del modo ligero, anti-bucle de recarga, búsqueda, estados vacíos, filtros, favoritos, spellbooks, habilidades con IDs compuestos, lanzamiento explícito, descanso, iniciativa, tiradas libres sin persistencia, protección de doble pulsación, movimiento reducido, privacidad del chat, feedback temporal y ausencia de desplazamientos del layout.
+Las capturas de referencia versionadas cubren las siete vistas y el constructor de dados en `390 × 844` y `844 × 390`. Las pruebas funcionales cubren navegación sin canvas, mapa táctico abstracto, privacidad de tokens, movimiento confirmado, activación y restauración del modo ligero, anti-bucle de recarga, búsqueda, estados vacíos, filtros, favoritos, spellbooks, habilidades con IDs compuestos, lanzamiento explícito, descanso, iniciativa, tiradas libres sin persistencia, protección de doble pulsación, movimiento reducido, privacidad del chat, feedback temporal y ausencia de desplazamientos del layout.
 
 ## Integración continua
 

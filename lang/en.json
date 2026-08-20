@@ -41,6 +41,20 @@
       "Error": "Mobile Companion could not change the canvas mode.",
       "Restoring": "Mobile Companion: restoring the canvas..."
     },
+    "Map": {
+      "Abstract": "Safe abstract view", "Allies": "Allies", "Center": "Center", "ConfirmMove": "Confirm",
+      "Destination": "Destination", "Grid": "Tactical grid", "Legend": "Map legend", "Move": "Move",
+      "MoveComplete": "Movement complete", "MoveCompleteDetail": "Current position: {position}",
+      "Movement": "Movement", "Position": "Position", "Scale": "Scale per cell", "Scene": "Active scene",
+      "SelectCell": "Select a cell", "You": "You",
+      "State": {
+        "InvalidScene": "The active scene does not expose usable dimensions.",
+        "NoScene": "No active scene is available for the tactical map.",
+        "NoToken": "Your character has no token in the active scene.",
+        "TokenOutside": "Your character token is outside the representable bounds.",
+        "UnsupportedGrid": "The mini POC currently supports square grids only."
+      }
+    },
     "RollResult": { "Modifier": "Modifier", "NaturalRoll": "D20", "Total": "Total" },
     "Rest": {
       "Confirm": "PF1 will apply a full 8-hour rest, restoring health and the corresponding daily uses. Continue?",
@@ -66,6 +80,10 @@
         "Hint": "Disables the WebGL canvas in mobile mode and reloads once. Uncheck it to restore the canvas in this browser.",
         "Name": "Automatic mobile lightweight mode"
       },
+      "MapBackground": {
+        "Hint": "Allows Mobile Companion to load static Scene artwork. Disabled by default to prevent map information leaks.",
+        "Name": "Allow map artwork in Mobile Companion"
+      },
       "OverlayDuration": {
         "Hint": "How long roll results and action confirmations remain visible.",
         "Name": "Feedback duration (ms)"
@@ -80,7 +98,7 @@
     "Stats": { "AC": "AC", "Health": "Health" },
     "Tabs": {
       "Attacks": "Attacks", "Chat": "Chat", "Inventory": "Inventory",
-      "Main": "Main", "Skills": "Skills", "Spells": "Spells"
+      "Main": "Main", "Map": "Map", "Skills": "Skills", "Spells": "Spells"
     }
   }
 }

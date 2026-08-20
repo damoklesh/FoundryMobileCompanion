@@ -113,6 +113,79 @@
         </div>
       {{/if}}
 
+      {{#if view.map}}
+        <section class="mc-map-view" data-view="map" aria-labelledby="mc-map-title">
+          <h2 id="mc-map-title" class="mc-visually-hidden">{{localize "MOBILE_COMPANION.Tabs.Map"}}</h2>
+          {{#if map.available}}
+            <header class="mc-map-scene">
+              <span aria-hidden="true"><i class="fa-solid fa-map-location-dot"></i></span>
+              <div><small>{{localize "MOBILE_COMPANION.Map.Scene"}}</small><strong>{{map.sceneName}}</strong></div>
+              <b>{{map.positionLabel}}</b>
+            </header>
+
+            <div class="mc-map-frame {{#if map.background}}has-background{{/if}}">
+              {{#if map.background}}
+                <div class="mc-map-art" aria-hidden="true">
+                  <img src="{{map.background.src}}" alt="" style="width: {{map.background.widthPercent}}%; height: {{map.background.heightPercent}}%; left: {{map.background.leftPercent}}%; top: {{map.background.topPercent}}%;">
+                </div>
+              {{/if}}
+              <div class="mc-tactical-grid" role="grid" aria-label="{{localize "MOBILE_COMPANION.Map.Grid"}}" style="--mc-map-columns: {{map.viewport.visibleColumns}};">
+                <span class="mc-grid-corner" aria-hidden="true"><i class="fa-solid fa-compass"></i></span>
+                {{#each map.columns}}<span class="mc-grid-column" aria-hidden="true">{{label}}</span>{{/each}}
+                {{#each map.rows}}
+                  <span class="mc-grid-row" aria-hidden="true">{{label}}</span>
+                  {{#each cells}}
+                    <button type="button" class="mc-map-cell {{#if current}}is-current{{/if}} {{#if selected}}is-selected{{/if}} {{#if token}}has-token{{/if}}" role="gridcell" data-action="selectMapCell" data-map-row="{{i}}" data-map-column="{{j}}" aria-label="{{label}}{{#if token}}, {{token.name}}{{/if}}" {{#unless selectable}}disabled{{/unless}}>
+                      {{#if token}}
+                        <span class="mc-map-token {{#if token.own}}is-own{{else}}is-ally{{/if}}" title="{{token.name}} · {{token.label}}">
+                          <img src="{{token.image}}" alt=""><i class="fa-solid {{#if token.own}}fa-shield-halved{{else}}fa-user-group{{/if}}" aria-hidden="true"></i>
+                        </span>
+                      {{/if}}
+                      {{#if selected}}<i class="fa-solid fa-location-crosshairs mc-map-target" aria-hidden="true"></i>{{/if}}
+                    </button>
+                  {{/each}}
+                {{/each}}
+              </div>
+            </div>
+
+            <div class="mc-map-summary">
+              <span><small>{{localize "MOBILE_COMPANION.Map.Position"}}</small><strong>{{map.positionLabel}}</strong></span>
+              {{#if map.movementSpeed}}<span><small>{{localize "MOBILE_COMPANION.Map.Movement"}}</small><strong>{{map.movementSpeed}} {{map.units}}</strong></span>{{/if}}
+              <span><small>{{localize "MOBILE_COMPANION.Map.Scale"}}</small><strong>{{map.gridDistance}} {{map.units}}</strong></span>
+            </div>
+
+            <div class="mc-map-legend" aria-label="{{localize "MOBILE_COMPANION.Map.Legend"}}">
+              <span><i class="mc-legend-token is-own"></i>{{localize "MOBILE_COMPANION.Map.You"}}</span>
+              <span><i class="mc-legend-token is-ally"></i>{{localize "MOBILE_COMPANION.Map.Allies"}}</span>
+              {{#unless map.background}}<span><i class="fa-solid fa-eye-slash"></i>{{localize "MOBILE_COMPANION.Map.Abstract"}}</span>{{/unless}}
+            </div>
+
+            {{#if map.movement.active}}
+              <aside class="mc-map-move-panel" aria-live="polite">
+                <div>
+                  <small>{{localize "MOBILE_COMPANION.Map.Destination"}}</small>
+                  <strong>{{#if map.movement.selectedLabel}}{{map.movement.selectedLabel}}{{else}}{{localize "MOBILE_COMPANION.Map.SelectCell"}}{{/if}}</strong>
+                  {{#if map.movement.distance}}<span>≈ {{map.movement.distance.value}} {{map.movement.distance.units}}</span>{{/if}}
+                </div>
+                <button type="button" data-action="cancelMapMove">{{localize "MOBILE_COMPANION.Actions.Cancel"}}</button>
+                <button type="button" class="is-primary" data-action="confirmMapMove" {{#unless map.movement.canConfirm}}disabled{{/unless}}>{{localize "MOBILE_COMPANION.Map.ConfirmMove"}}</button>
+              </aside>
+            {{else}}
+              <div class="mc-map-actions">
+                <button type="button" data-action="centerMap"><i class="fa-solid fa-crosshairs"></i>{{localize "MOBILE_COMPANION.Map.Center"}}</button>
+                <button type="button" class="is-primary" data-action="beginMapMove" {{#unless map.movement.canMove}}disabled{{/unless}}><i class="fa-solid fa-shoe-prints"></i>{{localize "MOBILE_COMPANION.Map.Move"}}</button>
+              </div>
+            {{/if}}
+          {{else}}
+            <div class="mc-map-state" role="status">
+              <i class="fa-solid fa-map" aria-hidden="true"></i>
+              {{#if map.sceneName}}<strong>{{map.sceneName}}</strong>{{/if}}
+              <p>{{map.message}}</p>
+            </div>
+          {{/if}}
+        </section>
+      {{/if}}
+
       {{#if view.skills}}
         <section class="mc-list-view" data-view="skills" aria-labelledby="mc-skills-title">
           <h2 id="mc-skills-title" class="mc-visually-hidden">{{localize "MOBILE_COMPANION.Tabs.Skills"}}</h2>

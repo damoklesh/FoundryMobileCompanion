@@ -67,9 +67,46 @@ test("prepara el contexto completo mostrado por la pantalla Principal", async ()
   assert.equal(context.actor.identityLabel, "Humano · Guerrero 8");
   assert.equal(context.actor.hp.percent, 81);
   assert.deepEqual(context.actor.saves.map(({ value }) => value), ["+8", "+5", "+10"]);
-  assert.equal(context.tabs.length, 6);
+  assert.equal(context.tabs.length, 7);
   assert.equal(context.tabs.every(({ active }) => typeof active === "boolean"), true);
   assert.equal(context.view.main, true);
+});
+
+test("prepara la pestaña Mapa y confirma un movimiento mediante el adaptador táctico", async () => {
+  const moves = [];
+  const mapAdapter = {
+    getMap: ({ movementMode, selectedOffset }) => ({
+      available: true,
+      movement: {
+        active: movementMode,
+        selectedLabel: selectedOffset ? "F9" : "",
+        canConfirm: Boolean(selectedOffset)
+      }
+    }),
+    moveOwnToken: async (destination) => {
+      moves.push(destination);
+      return { label: "Movimiento completado", detail: "Posición actual: F9" };
+    }
+  };
+  const feedback = [];
+  const app = new MobileCompanionApp({
+    adapters: { summary: adapterFixture(), map: mapAdapter },
+    actionFeedbackOverlay: { show: (value) => feedback.push(value), destroy: () => {} }
+  });
+
+  await MobileCompanionApp.DEFAULT_OPTIONS.actions.changeTab.call(app, {}, { dataset: { tabId: "map" } });
+  await MobileCompanionApp.DEFAULT_OPTIONS.actions.beginMapMove.call(app);
+  await MobileCompanionApp.DEFAULT_OPTIONS.actions.selectMapCell.call(app, {}, { dataset: { mapRow: "8", mapColumn: "5" } });
+  let context = await app._prepareContext({});
+  assert.equal(context.view.map, true);
+  assert.equal(context.map.movement.selectedLabel, "F9");
+
+  const target = { disabled: false, dataset: {} };
+  await MobileCompanionApp.DEFAULT_OPTIONS.actions.confirmMapMove.call(app, {}, target);
+  context = await app._prepareContext({});
+  assert.deepEqual(moves, [{ i: 8, j: 5 }]);
+  assert.equal(feedback[0].label, "Movimiento completado");
+  assert.equal(context.map.movement.active, false);
 });
 
 test("muestra en el overlay el RollResult devuelto por el adaptador", async () => {
