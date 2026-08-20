@@ -1,17 +1,27 @@
 import { collectionValues } from "./adapter-utils.mjs";
 
+function normalizeText(value) {
+  return String(value ?? "")
+    .replace(/\r/g, "")
+    .split("\n")
+    .map((line) => line.replace(/[\t ]+/g, " ").trim())
+    .filter(Boolean)
+    .join("\n")
+    .trim();
+}
+
 function stripHtml(value) {
   const html = String(value ?? "");
   if (globalThis.DOMParser) {
-    return new DOMParser().parseFromString(html, "text/html").body.textContent?.trim() ?? "";
+    return normalizeText(new DOMParser().parseFromString(html, "text/html").body.textContent);
   }
-  return html
+  return normalizeText(html
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<[^>]*>/g, "")
     .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">").trim();
+    .replace(/&gt;/g, ">"));
 }
 
 function messageKind(message) {
@@ -30,11 +40,16 @@ function rollSummary(message) {
   if (!roll) return null;
   const total = Number(roll.total);
   if (!Number.isFinite(total)) return null;
+  const naturalRoll = Number.isFinite(Number(roll.d20?.total)) ? Number(roll.d20.total) : null;
+  const modifier = Number.isFinite(Number(roll.bonus)) ? Number(roll.bonus) : null;
   return {
     total,
     formula: String(roll.formula ?? ""),
-    naturalRoll: Number.isFinite(Number(roll.d20?.total)) ? Number(roll.d20.total) : null,
-    modifier: Number.isFinite(Number(roll.bonus)) ? Number(roll.bonus) : null
+    naturalRoll,
+    modifier,
+    breakdown: naturalRoll !== null && modifier !== null
+      ? `${naturalRoll} ${modifier >= 0 ? "+" : ""}${modifier} →`
+      : ""
   };
 }
 
@@ -51,6 +66,7 @@ export class FoundryChatAdapter {
       .map((message) => {
         const contentVisible = message.isContentVisible !== false;
         const kind = messageKind(message);
+        const roll = contentVisible ? rollSummary(message) : null;
         return {
           id: message.id ?? message._id,
           alias: message.alias ?? message.speaker?.alias ?? message.author?.name ?? "Foundry",
@@ -66,8 +82,8 @@ export class FoundryChatAdapter {
           visible: true,
           contentVisible,
           flavor: contentVisible ? stripHtml(message.flavor) : "",
-          content: contentVisible ? stripHtml(message.content) : "",
-          roll: contentVisible ? rollSummary(message) : null
+          content: contentVisible && !roll ? stripHtml(message.content) : "",
+          roll
         };
       });
   }

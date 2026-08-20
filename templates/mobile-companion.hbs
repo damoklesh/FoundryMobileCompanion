@@ -186,7 +186,7 @@
                 {{#if flavor}}<small>{{flavor}}</small>{{/if}}
                 {{#if contentVisible}}
                   {{#if content}}<p>{{content}}</p>{{/if}}
-                  {{#if roll}}<div class="mc-chat-roll"><i class="fa-solid fa-dice-d20"></i><span>{{roll.formula}}</span><strong>{{roll.total}}</strong></div>{{/if}}
+                  {{#if roll}}<div class="mc-chat-roll"><i class="fa-solid fa-dice-d20"></i><span>{{roll.formula}}</span>{{#if roll.breakdown}}<small>{{roll.breakdown}}</small>{{/if}}<strong>{{roll.total}}</strong></div>{{/if}}
                 {{else}}<p class="mc-hidden-content"><i class="fa-solid fa-eye-slash"></i>{{localize "MOBILE_COMPANION.Chat.Hidden"}}</p>{{/if}}
               </article>
             {{/each}}

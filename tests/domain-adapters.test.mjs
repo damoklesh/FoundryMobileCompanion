@@ -135,15 +135,18 @@ test("FoundryChatAdapter respeta visible e isContentVisible y elimina HTML", () 
   const adapter = new FoundryChatAdapter({ messages: [
     { id: "invisible", visible: false, content: "SECRET-A" },
     { id: "hidden", visible: true, isContentVisible: false, whisper: ["u1"], content: "SECRET-B", rolls: [{ total: 99 }] },
-    { id: "roll", visible: true, isContentVisible: true, alias: "Valeros", content: "<b>Attack</b>", rolls: [{ formula: "1d20 + 8", total: 22, d20: { total: 14 }, bonus: 8 }] }
+    { id: "roll", visible: true, isContentVisible: true, alias: "Valeros", content: "<b>Attack</b>\n\n13\n+8\n22", rolls: [{ formula: "1d20 + 8", total: 22, d20: { total: 14 }, bonus: 8 }] },
+    { id: "text", visible: true, isContentVisible: true, alias: "Merisiel", content: "<p>Primera línea</p>\n\n<p>Segunda línea</p>" }
   ] });
   const rows = adapter.listMessages();
 
-  assert.deepEqual(rows.map(({ id }) => id), ["hidden", "roll"]);
+  assert.deepEqual(rows.map(({ id }) => id), ["hidden", "roll", "text"]);
   assert.equal(rows[0].content, "");
   assert.equal(rows[0].roll, null);
-  assert.equal(rows[1].content, "Attack");
+  assert.equal(rows[1].content, "", "la tarjeta HTML duplicada se omite en tiradas");
   assert.equal(rows[1].roll.total, 22);
+  assert.equal(rows[1].roll.breakdown, "14 +8 →");
+  assert.equal(rows[2].content, "Primera línea\nSegunda línea");
   assert.equal(JSON.stringify(rows).includes("SECRET"), false);
 });
 

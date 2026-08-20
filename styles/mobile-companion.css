@@ -904,6 +904,21 @@ body.mobile-companion-active {
   flex: 1;
 }
 
+.mc-skill-row .mc-row-action,
+.mc-attack-row .mc-row-action {
+  align-self: stretch;
+  height: auto !important;
+  min-height: 61px;
+}
+
+.mc-skill-row .mc-row-copy,
+.mc-attack-row .mc-row-copy {
+  display: flex;
+  align-self: stretch;
+  flex-direction: column;
+  justify-content: center;
+}
+
 .mc-row-action:disabled {
   opacity: 0.48;
 }
@@ -1187,18 +1202,25 @@ body.mobile-companion-active {
   font-family: system-ui, sans-serif;
   font-size: 0.78rem;
   line-height: 1.38;
-  white-space: pre-line;
+  white-space: normal;
 }
 
 .mc-chat-roll {
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) auto;
+  grid-template-columns: 32px minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 8px;
   margin-top: 9px;
   padding: 7px 10px;
   border: 1px solid #805527;
   background: rgba(9, 7, 5, 0.7);
+}
+
+.mc-chat-roll > small {
+  color: #c7ad76;
+  font-family: system-ui, sans-serif;
+  font-size: 0.7rem;
+  white-space: nowrap;
 }
 
 .mc-chat-roll i {

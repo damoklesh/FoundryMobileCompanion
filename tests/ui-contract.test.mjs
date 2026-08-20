@@ -51,6 +51,8 @@ test("la UI incluye estados busy, vacíos y duración configurable", () => {
 test("el chat nunca usa interpolación HTML sin escapar", () => {
   assert.doesNotMatch(template, /\{\{\{\s*content\s*\}\}\}/);
   assert.match(template, /\{\{content\}\}/);
+  assert.match(template, /roll\.breakdown/);
+  assert.match(css, /\.mc-skill-row \.mc-row-action[\s\S]*height:\s*auto\s*!important/);
 });
 
 test("el resultado se muestra en una capa fija sin ocupar espacio del layout", () => {

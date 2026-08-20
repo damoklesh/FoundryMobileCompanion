@@ -53,6 +53,13 @@ test.describe("recorridos críticos de Mobile Companion", () => {
     await expect(overlay.locator(".roll-result-overlay__modifier-value")).toHaveText("+10");
     await expect(overlay.locator(".roll-result-overlay__total-value")).toHaveText("27");
     await expect(overlay).toBeHidden({ timeout: 1000 });
+
+    const skillAlignment = await page.locator(".mc-skill-row:visible").first().evaluate((row) => {
+      const rowRect = row.getBoundingClientRect();
+      const copyRect = row.querySelector(".mc-row-copy").getBoundingClientRect();
+      return Math.abs((rowRect.top + rowRect.height / 2) - (copyRect.top + copyRect.height / 2));
+    });
+    expect(skillAlignment).toBeLessThanOrEqual(1);
   });
 
   test("conjuros cambia de spellbook, filtra disponibilidad y usa una entrada nativa", async ({ page }) => {
@@ -80,6 +87,13 @@ test.describe("recorridos críticos de Mobile Companion", () => {
     await expect(page.locator('[data-mc-domain-row="attacks"]:visible')).toHaveCount(1);
     await page.getByRole("button", { name: /Ataque furtivo/ }).click();
     await expect(page.getByRole("status")).toContainText("Ataque furtivo");
+
+    const attackAlignment = await page.locator(".mc-attack-row:visible").first().evaluate((row) => {
+      const rowRect = row.getBoundingClientRect();
+      const copyRect = row.querySelector(".mc-row-copy").getBoundingClientRect();
+      return Math.abs((rowRect.top + rowRect.height / 2) - (copyRect.top + copyRect.height / 2));
+    });
+    expect(attackAlignment).toBeLessThanOrEqual(1);
   });
 
   test("inventario filtra consumibles y solo Usar ejecuta una acción", async ({ page }) => {
@@ -100,6 +114,11 @@ test.describe("recorridos críticos de Mobile Companion", () => {
     await expect(page.locator(".mc-chat-message:visible")).toHaveCount(2);
     await expect(page.getByText("Contenido oculto por Foundry")).toBeVisible();
     await expect(page.getByText(/SECRET/)).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Tiradas" }).click();
+    const compactRoll = page.locator(".mc-chat-message.is-roll");
+    await expect(compactRoll).toContainText("15 +12 →");
+    expect((await compactRoll.boundingBox()).height).toBeLessThan(115);
   });
 
   test("RollResultOverlay flota sin desplazar la ficha y desaparece automáticamente", async ({ page }) => {
