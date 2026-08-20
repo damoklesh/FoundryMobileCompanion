@@ -117,6 +117,23 @@ test("no publica feedback si un hook de PF1 cancela el descanso", async () => {
   assert.equal(await adapter.rest(), null);
 });
 
+test("delega iniciativa en ActorPF y permite que PF1 cree el combatiente y el chat", async () => {
+  const calls = [];
+  const actor = actorFixture({
+    rollInitiative: async (options) => { calls.push(options); return { id: "combat-1" }; }
+  });
+  const feedback = await new PF1Adapter(actor).rollInitiative();
+
+  assert.deepEqual(calls, [{ createCombatants: true, skipDialog: true }]);
+  assert.equal(feedback.label, "Initiative");
+  assert.match(feedback.detail, /initiative/i);
+});
+
+test("no inventa feedback cuando PF1 no puede tirar iniciativa", async () => {
+  const adapter = new PF1Adapter(actorFixture({ rollInitiative: async () => null }));
+  assert.equal(await adapter.rollInitiative(), null);
+});
+
 test("extrae el resultado evaluado para Reflejos y Voluntad", () => {
   const adapter = new PF1Adapter(actorFixture());
   const message = { rolls: [{ d20: { total: 17 }, bonus: -2, total: 15 }] };

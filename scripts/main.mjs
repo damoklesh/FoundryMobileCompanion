@@ -1,5 +1,6 @@
 import { MobileCompanionApp } from "./mobile-companion-app.mjs";
 import { FoundryChatAdapter } from "./adapters/foundry-chat-adapter.mjs";
+import { FoundryRollAdapter } from "./adapters/foundry-roll-adapter.mjs";
 import { PF1AttackAdapter } from "./adapters/pf1-attack-adapter.mjs";
 import { PF1InventoryAdapter } from "./adapters/pf1-inventory-adapter.mjs";
 import { PF1SkillAdapter } from "./adapters/pf1-skill-adapter.mjs";
@@ -110,7 +111,8 @@ async function syncMobileMode({ notify = false } = {}) {
         inventory: new PF1InventoryAdapter(actor),
         skills: new PF1SkillAdapter(actor),
         spells: new PF1SpellAdapter(actor),
-        chat: new FoundryChatAdapter()
+        chat: new FoundryChatAdapter(),
+        rolls: new FoundryRollAdapter(actor)
       }
     };
   }

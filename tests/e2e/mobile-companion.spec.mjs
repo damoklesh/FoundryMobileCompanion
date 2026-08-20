@@ -149,6 +149,40 @@ test.describe("recorridos críticos de Mobile Companion", () => {
     await expect(page.getByRole("status")).toBeHidden({ timeout: 1000 });
   });
 
+  test("iniciativa usa la acción PF1 y bloquea la doble pulsación", async ({ page }) => {
+    await openPreview(page, "duration=350");
+    const initiative = page.getByRole("button", { name: "Iniciativa" });
+    await initiative.click();
+    await expect(initiative).toBeDisabled();
+    await expect(initiative).toHaveAttribute("aria-busy", "true");
+    await expect(page.getByRole("status")).toContainText("tracker de combate");
+  });
+
+  test("construye 1d20 + 2d4, tira y se reinicia sin persistencia", async ({ page }) => {
+    await openPreview(page, "naturalRoll=14&duration=350");
+    await page.getByRole("button", { name: "Dados" }).click();
+    const dialog = page.getByRole("dialog", { name: "Tirada personalizada" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator("[data-mc-dice-formula]")).toHaveText("1d20");
+
+    await dialog.getByRole("button", { name: "Añadir d4" }).click();
+    await dialog.getByRole("button", { name: "Añadir d4" }).click();
+    await expect(dialog.locator("[data-mc-dice-formula]")).toHaveText("1d20 + 2d4");
+    await assertNoHorizontalOverflow(page);
+
+    await dialog.getByRole("button", { name: "Tirar" }).click();
+    const overlay = page.locator(".generic-roll-overlay");
+    await expect(overlay).toBeVisible();
+    await expect(overlay.locator(".generic-roll-overlay__formula")).toHaveText("1d20 + 2d4");
+    await expect(overlay.locator(".generic-roll-overlay__total")).toHaveText("18");
+    await expect(dialog).toBeHidden();
+    await expect(overlay).toBeHidden({ timeout: 1000 });
+
+    await page.getByRole("button", { name: "Dados" }).click();
+    await expect(page.getByRole("dialog").locator("[data-mc-dice-formula]")).toHaveText("1d20");
+    await expect(page.getByLabel("d4: 0")).toBeVisible();
+  });
+
   test("respeta la preferencia de movimiento reducido", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await openPreview(page, "naturalRoll=14&duration=350");
@@ -169,4 +203,11 @@ test.describe("correspondencia visual con las maquetas", () => {
       await expect(page).toHaveScreenshot(`mobile-${tab}.png`, { fullPage: false });
     });
   }
+
+  test("el constructor de dados conserva el estilo medieval responsive", async ({ page }) => {
+    await openPreview(page);
+    await page.getByRole("button", { name: "Dados" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(page).toHaveScreenshot("mobile-dice-builder.png", { fullPage: false });
+  });
 });

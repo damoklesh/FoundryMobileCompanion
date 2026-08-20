@@ -97,6 +97,26 @@ export class PF1Adapter {
     };
   }
 
+  async rollInitiative() {
+    if (!this.actor.isOwner) {
+      throw new Error("El usuario actual no tiene permiso para tirar iniciativa con este Actor.");
+    }
+    if (typeof this.actor.rollInitiative !== "function") {
+      throw new Error("Este Actor PF1 no expone la API nativa rollInitiative().");
+    }
+
+    const combat = await this.actor.rollInitiative({
+      createCombatants: true,
+      skipDialog: true
+    });
+    if (!combat) return null;
+    return {
+      label: globalThis.game?.i18n?.localize?.("MOBILE_COMPANION.Actions.Initiative") ?? "Initiative",
+      detail: globalThis.game?.i18n?.localize?.("MOBILE_COMPANION.Feedback.InitiativeRolled")
+        ?? "PF1 rolled initiative and updated the combat tracker."
+    };
+  }
+
   /**
    * Convierte el ChatMessage devuelto por PF1 v11.11 en un modelo neutral.
    * PF1 conserva la responsabilidad de evaluar la tirada y publicarla en chat.

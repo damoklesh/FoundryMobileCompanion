@@ -2,11 +2,15 @@
   "MOBILE_COMPANION": {
     "Title": "Mobile Companion",
     "Actions": {
-      "AddFavorite": "Add to favorites", "Cast": "Cast", "Exit": "Exit forced mobile mode",
+      "AddFavorite": "Add to favorites", "Cancel": "Cancel", "Cast": "Cast", "Clear": "Clear", "CustomRoll": "Dice", "Exit": "Exit forced mobile mode", "Initiative": "Initiative",
       "RemoveFavorite": "Remove from favorites", "Rest": "Rest", "Roll": "Roll", "Use": "Use"
     },
     "Attacks": { "Special": "Special", "Weapon": "Weapon" },
     "Chat": { "Hidden": "Content hidden by Foundry", "ReadOnly": "Read-only chat; send messages from the Foundry interface." },
+    "Dice": {
+      "Add": "Add", "Empty": "Select at least one die", "Eyebrow": "Free roll",
+      "Formula": "Formula", "Remove": "Remove", "Title": "Custom roll"
+    },
     "Empty": {
       "Attacks": "This character has no usable attack actions.", "Chat": "No visible messages match this filter.",
       "Inventory": "No items match this filter.", "Search": "No results match your search.",
@@ -21,6 +25,7 @@
     "Feedback": {
       "AttackUsed": "PF1 resolved the attack and published its message.",
       "ItemUsed": "PF1 resolved the item use.",
+      "InitiativeRolled": "PF1 rolled initiative and updated the combat tracker.",
       "RestCompleted": "PF1 completed the rest and restored the corresponding resources.",
       "SpellUsed": "PF1 resolved the spell and published its message."
     },

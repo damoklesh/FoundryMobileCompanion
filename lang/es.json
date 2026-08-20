@@ -4,7 +4,11 @@
     "Actions": {
       "AddFavorite": "Añadir a favoritos",
       "Cast": "Lanzar",
+      "Cancel": "Cancelar",
+      "Clear": "Limpiar",
+      "CustomRoll": "Dados",
       "Exit": "Salir del modo móvil forzado",
+      "Initiative": "Iniciativa",
       "RemoveFavorite": "Quitar de favoritos",
       "Rest": "Descansar",
       "Roll": "Tirar",
@@ -14,6 +18,14 @@
     "Chat": {
       "Hidden": "Contenido oculto por Foundry",
       "ReadOnly": "Chat en modo lectura; envía mensajes desde la interfaz de Foundry."
+    },
+    "Dice": {
+      "Add": "Añadir",
+      "Empty": "Selecciona al menos un dado",
+      "Eyebrow": "Tirada libre",
+      "Formula": "Fórmula",
+      "Remove": "Quitar",
+      "Title": "Tirada personalizada"
     },
     "Empty": {
       "Attacks": "Este personaje no tiene acciones de ataque utilizables.",
@@ -32,6 +44,7 @@
     "Feedback": {
       "AttackUsed": "PF1 ha resuelto el ataque y publicado su mensaje.",
       "ItemUsed": "PF1 ha resuelto el uso del objeto.",
+      "InitiativeRolled": "PF1 ha tirado iniciativa y actualizado el tracker de combate.",
       "RestCompleted": "PF1 ha completado el descanso y restaurado los recursos correspondientes.",
       "SpellUsed": "PF1 ha resuelto el conjuro y publicado su mensaje."
     },

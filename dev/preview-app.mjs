@@ -1,4 +1,5 @@
 import { ActionFeedbackOverlay } from "../scripts/action-feedback-overlay.mjs";
+import { GenericRollOverlay } from "../scripts/generic-roll-overlay.mjs";
 import { RollResultOverlay } from "../scripts/roll-result-overlay.mjs";
 
 const portrait = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 500'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop stop-color='%23806a4d'/%3E%3Cstop offset='1' stop-color='%2317110d'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='500' height='500' fill='url(%23g)'/%3E%3Ccircle cx='250' cy='185' r='85' fill='%2332261f'/%3E%3Cpath d='M80 500c20-145 92-220 170-220s150 75 170 220' fill='%23251c18'/%3E%3Cpath d='M135 420l115-115 115 115' fill='none' stroke='%23957a4e' stroke-width='18'/%3E%3C/svg%3E";
@@ -61,7 +62,10 @@ const state = {
   tab: new URLSearchParams(location.search).get("tab") || "main",
   filters: { skills: "all", spells: "all", attacks: "all", inventory: "all", chat: "all" },
   spellbook: "primary",
-  favorites: { skills: new Set(["per"]), spells: new Set(["magic-missile"]), attacks: new Set(["rapier:attack"]) }
+  favorites: { skills: new Set(["per"]), spells: new Set(["magic-missile"]), attacks: new Set(["rapier:attack"]) },
+  diceOpen: false,
+  dice: { 20: 1, 4: 0, 6: 0, 8: 0, 10: 0, 12: 0, 100: 0 },
+  modifier: 0
 };
 
 const params = new URLSearchParams(location.search);
@@ -69,6 +73,7 @@ const naturalRoll = Number(params.get("naturalRoll")) || 14;
 const duration = Number(params.get("duration")) || 1800;
 const rollOverlay = new RollResultOverlay({ duration, labels: { naturalRoll: "D20", modifier: "Modificador", total: "Total" } });
 const actionOverlay = new ActionFeedbackOverlay({ duration });
+const genericRollOverlay = new GenericRollOverlay({ duration });
 const shell = document.querySelector("#preview-shell");
 
 function escape(value) {
@@ -105,7 +110,24 @@ function mainView() {
   return `<header class="mc-hero" aria-labelledby="preview-character-name"><img class="mc-hero-backdrop" alt="" src="${portrait}"><div class="mc-portrait-frame"><img class="mc-portrait" alt="Thorgar Ironwolf" src="${portrait}"><span class="mc-portrait-crest"><i class="fa-solid fa-shield-halved"></i></span></div><div class="mc-nameplate"><h1 id="preview-character-name">Thorgar Ironwolf</h1><p><span></span>Humano · Guerrero 8<span></span></p></div></header>
     <section class="mc-vitals" aria-label="Defensa y vida"><article class="mc-stat mc-ac"><h2>CA</h2><strong>21</strong><i class="fa-solid fa-shield-halved"></i></article><article class="mc-stat mc-health"><h2>Vida</h2><p><strong>34</strong><span>/ 42</span></p><div class="mc-health-bar" role="progressbar" aria-valuemin="0" aria-valuemax="42" aria-valuenow="34"><span style="width:81%"></span></div></article></section>
     <section class="mc-saves" aria-labelledby="preview-saves-heading"><div class="mc-section-title"><span></span><h2 id="preview-saves-heading">Salvaciones</h2><span></span></div><div class="mc-save-grid">${[["Fortaleza",8,"fa-shield"],["Reflejos",5,"fa-feather-pointed"],["Voluntad",10,"fa-brain"]].map(([label,modifier,icon]) => `<button data-preview-roll data-label="${label}" data-modifier="${modifier}" aria-label="Tirar ${label} +${modifier}"><span class="mc-save-label">${label}</span><strong>+${modifier}</strong><small><i class="fa-solid ${icon}"></i></small></button>`).join("")}</div></section>
-    <section class="mc-character-actions" aria-label="Acciones del personaje"><button type="button" data-preview-use="Descanso" data-label="Descansar" aria-label="Descansar"><i class="fa-solid fa-bed"></i><span>Descansar</span></button></section>`;
+    <section class="mc-character-actions" aria-label="Acciones del personaje"><button type="button" data-preview-initiative aria-label="Iniciativa"><i class="fa-solid fa-flag-checkered"></i><span>Iniciativa</span></button><button type="button" data-preview-dice-open aria-label="Dados"><i class="fa-solid fa-dice"></i><span>Dados</span></button><button type="button" data-preview-use="Descanso" data-label="Descansar" aria-label="Descansar"><i class="fa-solid fa-bed"></i><span>Descansar</span></button></section>`;
+}
+
+const diceSides = [20, 4, 6, 8, 10, 12, 100];
+
+function diceFormula() {
+  const terms = diceSides.filter((sides) => state.dice[sides]).map((sides) => `${state.dice[sides]}d${sides}`);
+  let formula = terms.join(" + ");
+  if (state.modifier > 0) formula += ` + ${state.modifier}`;
+  if (state.modifier < 0) formula += ` - ${Math.abs(state.modifier)}`;
+  return formula || "Selecciona al menos un dado";
+}
+
+function diceDialog() {
+  if (!state.diceOpen) return "";
+  const dice = diceSides.map((sides) => `<article class="mc-die-stepper"><strong>d${sides}</strong><div><button type="button" data-preview-die="${sides}" data-delta="-1" aria-label="Quitar d${sides}" ${state.dice[sides] ? "" : "disabled"}>−</button><span aria-label="d${sides}: ${state.dice[sides]}">${state.dice[sides]}</span><button type="button" data-preview-die="${sides}" data-delta="1" aria-label="Añadir d${sides}">+</button></div></article>`).join("");
+  const canRoll = diceSides.some((sides) => state.dice[sides] > 0);
+  return `<div class="mc-dice-dialog" role="dialog" aria-modal="true" aria-labelledby="preview-dice-title"><button class="mc-dice-backdrop" type="button" data-preview-dice-close aria-label="Cancelar"></button><section class="mc-dice-panel"><header><span><i class="fa-solid fa-dice-d20"></i></span><div><small>Tirada libre</small><h2 id="preview-dice-title">Tirada personalizada</h2></div><button type="button" data-preview-dice-close aria-label="Cancelar"><i class="fa-solid fa-xmark"></i></button></header><div class="mc-dice-grid">${dice}</div><label class="mc-dice-modifier"><span>Modificador</span><input type="number" min="-999" max="999" value="${state.modifier}" data-preview-modifier inputmode="numeric"></label><div class="mc-dice-preview"><small>Fórmula</small><strong data-mc-dice-formula>${diceFormula()}</strong></div><footer><button type="button" class="mc-dice-clear" data-preview-dice-clear>Limpiar</button><button type="button" class="mc-dice-roll" data-preview-dice-roll ${canRoll ? "" : "disabled"}><i class="fa-solid fa-dice"></i>Tirar</button></footer></section></div>`;
 }
 
 function skillRow(item) {
@@ -153,7 +175,7 @@ function chatView() {
 
 function render() {
   const view = ({ main: mainView, skills: skillsView, spells: spellsView, attacks: attacksView, inventory: inventoryView, chat: chatView })[state.tab] ?? mainView;
-  shell.innerHTML = `<div class="mc-ornament mc-ornament-top"><span></span><i class="fa-solid fa-diamond"></i><span></span></div><main class="mc-content ${state.tab === "main" ? "" : "mc-content-list"}">${view()}</main><nav class="mc-tabs" aria-label="Navegación">${tabs.map(([id,label,icon]) => `<button type="button" class="${state.tab === id ? "is-active" : ""}" data-preview-tab="${id}" ${state.tab === id ? 'aria-current="page"' : ""}><i class="fa-solid ${icon}"></i><span>${label}</span></button>`).join("")}</nav><div class="mc-ornament mc-ornament-bottom"><span></span><i class="fa-solid fa-diamond"></i><span></span></div>`;
+  shell.innerHTML = `<div class="mc-ornament mc-ornament-top"><span></span><i class="fa-solid fa-diamond"></i><span></span></div><main class="mc-content ${state.tab === "main" ? "" : "mc-content-list"}">${view()}</main>${diceDialog()}<nav class="mc-tabs" aria-label="Navegación">${tabs.map(([id,label,icon]) => `<button type="button" class="${state.tab === id ? "is-active" : ""}" data-preview-tab="${id}" ${state.tab === id ? 'aria-current="page"' : ""}><i class="fa-solid ${icon}"></i><span>${label}</span></button>`).join("")}</nav><div class="mc-ornament mc-ornament-bottom"><span></span><i class="fa-solid fa-diamond"></i><span></span></div>`;
   applyFilter(state.tab);
   if (state.tab === "chat") shell.querySelector(".mc-chat-stream").scrollTop = 0;
 }
@@ -195,6 +217,50 @@ shell.addEventListener("click", (event) => {
     set.has(target.dataset.favoriteId) ? set.delete(target.dataset.favoriteId) : set.add(target.dataset.favoriteId);
     render(); return;
   }
+  if ("previewInitiative" in target.dataset) {
+    runPreviewAction(target, () => actionOverlay.show({ label: "Iniciativa", detail: "PF1 ha tirado iniciativa y actualizado el tracker de combate." }));
+    return;
+  }
+  if ("previewDiceOpen" in target.dataset) {
+    state.diceOpen = true;
+    state.dice = { 20: 1, 4: 0, 6: 0, 8: 0, 10: 0, 12: 0, 100: 0 };
+    state.modifier = 0;
+    render();
+    return;
+  }
+  if ("previewDiceClose" in target.dataset) { state.diceOpen = false; render(); return; }
+  if (target.dataset.previewDie) {
+    const sides = Number(target.dataset.previewDie);
+    state.dice[sides] = Math.min(20, Math.max(0, state.dice[sides] + Number(target.dataset.delta)));
+    render();
+    return;
+  }
+  if ("previewDiceClear" in target.dataset) {
+    state.dice = { 20: 0, 4: 0, 6: 0, 8: 0, 10: 0, 12: 0, 100: 0 };
+    state.modifier = 0;
+    render();
+    return;
+  }
+  if ("previewDiceRoll" in target.dataset) {
+    const formula = diceFormula();
+    const results = diceSides.flatMap((sides) => Array.from(
+      { length: state.dice[sides] },
+      () => sides === 20 ? naturalRoll : Math.ceil(sides / 2)
+    ));
+    const modifier = state.modifier;
+    const total = results.reduce((sum, value) => sum + value, modifier);
+    runPreviewAction(target, () => {
+      state.diceOpen = false;
+      render();
+      genericRollOverlay.show({
+        label: "Tirada personalizada",
+        formula,
+        breakdown: `${results.join(" + ")}${modifier ? ` ${modifier > 0 ? "+" : "-"} ${Math.abs(modifier)}` : ""}`,
+        total
+      });
+    });
+    return;
+  }
   if ("previewRoll" in target.dataset || target.dataset.previewSkill) {
     const modifier = Number(target.dataset.modifier);
     runPreviewAction(target, () => rollOverlay.show({ label: target.dataset.label, naturalRoll, modifier, total: naturalRoll + modifier }));
@@ -206,6 +272,13 @@ shell.addEventListener("click", (event) => {
 });
 
 shell.addEventListener("input", (event) => {
+  const modifier = event.target.closest("[data-preview-modifier]");
+  if (modifier) {
+    state.modifier = Math.min(999, Math.max(-999, Number.parseInt(modifier.value, 10) || 0));
+    const preview = shell.querySelector("[data-mc-dice-formula]");
+    if (preview) preview.textContent = diceFormula();
+    return;
+  }
   const input = event.target.closest("[data-mc-search]");
   if (!input) return;
   const query = input.value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();

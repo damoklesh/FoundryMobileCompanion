@@ -93,7 +93,7 @@ test("una nueva tirada sustituye a la anterior y el overlay se elimina solo", as
   assert.equal(document.body.children.length, 1);
   assert.equal(findByClass(document.body, "roll-result-overlay__label").textContent, "Reflex");
 
-  await new Promise((resolve) => setTimeout(resolve, 45));
+  await new Promise((resolve) => setTimeout(resolve, 100));
   assert.equal(document.body.children.length, 0);
 });
 

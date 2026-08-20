@@ -34,8 +34,18 @@ test("las acciones se delegan en adaptadores especializados", () => {
   assert.match(template, /data-action="useAttack"/);
   assert.match(template, /data-action="useItem"/);
   assert.match(template, /data-action="restActor"/);
+  assert.match(template, /data-action="rollInitiative"/);
+  assert.match(template, /data-action="openDiceBuilder"/);
+  assert.match(template, /data-action="rollCustomDice"/);
   assert.match(template, /class="mc-cast-button"/);
   assert.match(template, /MOBILE_COMPANION\.Actions\.Cast/);
+});
+
+test("el constructor de dados es modal, accesible y no declara persistencia", () => {
+  assert.match(template, /class="mc-dice-dialog" role="dialog" aria-modal="true"/);
+  assert.match(template, /data-mc-dice-formula/);
+  assert.match(css, /\.mc-dice-dialog\s*\{[\s\S]*position:\s*fixed/);
+  assert.doesNotMatch(template, /preset/i);
 });
 
 test("la UI incluye estados busy, vacíos y duración configurable", () => {

@@ -215,3 +215,58 @@ test("descansar usa el adaptador PF1 y expone estado busy", async () => {
   assert.equal(classes.has("is-busy"), false);
   assert.equal(feedback.length, 1);
 });
+
+test("iniciativa usa la acción nativa PF1 con protección busy", async () => {
+  const adapter = adapterFixture();
+  const shown = [];
+  adapter.rollInitiative = async () => ({ label: "Iniciativa", detail: "Tracker actualizado" });
+  const app = new MobileCompanionApp({
+    adapter,
+    actionFeedbackOverlay: { show: (value) => shown.push(value), destroy: () => {} },
+    genericRollOverlay: { show: () => {}, destroy: () => {} }
+  });
+  const target = { disabled: false, dataset: {} };
+
+  await MobileCompanionApp.DEFAULT_OPTIONS.actions.rollInitiative.call(app, {}, target);
+
+  assert.equal(target.disabled, false);
+  assert.equal(shown[0].label, "Iniciativa");
+});
+
+test("el constructor de dados se reinicia al abrir y entrega solo estado efímero al adaptador", async () => {
+  const adapter = adapterFixture();
+  const selections = [];
+  const shown = [];
+  const rolls = {
+    formula: ({ dice, modifier }) => `${dice[20]}d20 + ${dice[4]}d4 + ${modifier}`,
+    roll: async (selection) => {
+      selections.push(structuredClone(selection));
+      return { label: "Tirada personalizada", formula: "1d20 + 2d4", breakdown: "14 + 3 + 2", total: 19 };
+    }
+  };
+  const app = new MobileCompanionApp({
+    adapters: { summary: adapter, rolls },
+    genericRollOverlay: { show: (value) => shown.push(value), destroy: () => {} },
+    rollResultOverlay: { show: () => {}, destroy: () => {} },
+    actionFeedbackOverlay: { show: () => {}, destroy: () => {} }
+  });
+
+  await MobileCompanionApp.DEFAULT_OPTIONS.actions.openDiceBuilder.call(app);
+  let context = await app._prepareContext({});
+  assert.equal(context.diceBuilder.dice.find(({ sides }) => sides === 20).count, 1);
+
+  const plusD4 = { dataset: { dieSides: "4", delta: "1" } };
+  await MobileCompanionApp.DEFAULT_OPTIONS.actions.adjustDie.call(app, {}, plusD4);
+  await MobileCompanionApp.DEFAULT_OPTIONS.actions.adjustDie.call(app, {}, plusD4);
+  const target = { disabled: false, dataset: {} };
+  await MobileCompanionApp.DEFAULT_OPTIONS.actions.rollCustomDice.call(app, {}, target);
+
+  assert.equal(selections[0].dice[4], 2);
+  assert.equal(shown[0].formula, "1d20 + 2d4");
+  context = await app._prepareContext({});
+  assert.equal(context.diceBuilder, undefined);
+
+  await MobileCompanionApp.DEFAULT_OPTIONS.actions.openDiceBuilder.call(app);
+  context = await app._prepareContext({});
+  assert.equal(context.diceBuilder.dice.find(({ sides }) => sides === 4).count, 0);
+});

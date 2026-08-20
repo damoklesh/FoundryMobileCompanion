@@ -22,11 +22,14 @@ Módulo mini-POC para usar Pathfinder 1e desde un teléfono sin crear un cliente
 - Favoritos por usuario y Actor para habilidades, conjuros y ataques.
 - `ActionFeedbackOverlay` para acciones que no producen una única tirada d20 extraíble.
 - Descanso completo con confirmación mediante `ActorPF.performRest({ verbose: true })`.
+- Tirada de iniciativa desde Principal mediante `ActorPF.rollInitiative({ createCombatants: true, skipDialog: true })`; PF1 conserva la creación del combatiente, el tracker y el ChatMessage.
+- Constructor de tiradas libres con d4, d6, d8, d10, d12, d20 y d100, cantidades y modificador. Evalúa con `Roll` y publica con `Roll.toMessage()`.
+- El constructor de dados es deliberadamente efímero: no guarda presets, fórmulas ni la última selección y vuelve a `1d20` al abrirse.
 - Estados vacíos, feedback de ejecución, protección de doble toque y soporte para `prefers-reduced-motion`.
 - Duración del feedback configurable por cliente entre 1 y 5 segundos.
 - UI responsive inspirada en la maqueta medieval, con soporte para safe areas y orientación horizontal.
 
-Fuera del alcance actual: editar HP o equipamiento, mapa/canvas, movimiento táctico, gestión del combate, envío/edición de chat, aplicación nativa, REST, backend y WebSocket propio.
+Fuera del alcance actual: editar HP o equipamiento, mapa/canvas, movimiento táctico, gestión avanzada del combate, presets de dados, envío/edición de chat, aplicación nativa, REST, backend y WebSocket propio.
 
 ## Requisitos
 
@@ -113,8 +116,10 @@ Mobile Companion nunca busca otro Actor ni eleva permisos: utiliza exclusivament
 4. Comprueba nombre, retrato, CA, vida y las tres salvaciones.
 5. Recorre las seis pestañas y prueba búsqueda, filtros y favoritos.
 6. Toca una salvación o habilidad y comprueba que el overlay temporal muestra el d20 natural, el modificador y el total.
-7. Usa un conjuro, ataque o consumible y verifica que PF1 publica su mensaje normal en chat.
-8. Comprueba que la pestaña Chat solo muestra contenido que Foundry permite ver y que no ofrece controles de envío.
+7. Pulsa **Iniciativa** y confirma que PF1 añade o actualiza el personaje en el tracker de combate y publica su tirada.
+8. Abre **Dados**, construye `1d20 + 2d4`, pulsa **Tirar** y comprueba el resultado local y el mensaje normal de Foundry. Al volver a abrirlo debe mostrar de nuevo `1d20`.
+9. Usa un conjuro, ataque o consumible y verifica que PF1 publica su mensaje normal en chat.
+10. Comprueba que la pestaña Chat solo muestra contenido que Foundry permite ver y que no ofrece controles de envío.
 
 El acceso remoto, HTTPS, certificados y red deben estar configurados previamente para Foundry; este módulo no abre puertos ni crea endpoints.
 
@@ -179,7 +184,7 @@ Playwright inicia automáticamente el servidor local de `dev/preview.html`. El p
 http://127.0.0.1:4173/dev/preview.html?naturalRoll=14&duration=5000
 ```
 
-Las capturas de referencia versionadas cubren las seis vistas en `390 × 844` y `844 × 390`. Las pruebas funcionales cubren navegación, búsqueda, estados vacíos, filtros, favoritos, spellbooks, habilidades con IDs compuestos, lanzamiento explícito, descanso, protección de doble pulsación, movimiento reducido, privacidad del chat, feedback temporal y ausencia de desplazamientos del layout.
+Las capturas de referencia versionadas cubren las seis vistas y el constructor de dados en `390 × 844` y `844 × 390`. Las pruebas funcionales cubren navegación, búsqueda, estados vacíos, filtros, favoritos, spellbooks, habilidades con IDs compuestos, lanzamiento explícito, descanso, iniciativa, tiradas libres sin persistencia, protección de doble pulsación, movimiento reducido, privacidad del chat, feedback temporal y ausencia de desplazamientos del layout.
 
 ## Integración continua
 
@@ -193,10 +198,12 @@ Estas pruebas aíslan la UI y la frontera PF1, pero no sustituyen una comprobaci
 2. Tirar `fort`, `ref`, `will` y una habilidad con subhabilidad; comprobar sus ChatMessage y overlays.
 3. Lanzar un conjuro preparado y otro sin usos; comprobar consumo y comportamiento nativo de PF1.
 4. Confirmar un descanso y comprobar la restauración de vida, spellbooks y usos diarios según PF1.
-5. Ejecutar un ataque y usar un consumible; comprobar que no se reconstruyen fórmulas en el módulo.
-6. Abrir un contenedor y revisar carga/cantidad sin cambiar el estado equipado al tocar una fila.
-7. Verificar Chat con mensajes públicos, tiradas, OOC, susurros y contenido oculto.
-8. Cambiar los HP desde el GM y verificar la actualización sin recarga manual.
-9. Reasignar el personaje y probar una sesión corta mediante el acceso remoto real de la mesa.
+5. Tirar iniciativa con y sin un combate activo, y comprobar combatiente, tracker y ChatMessage nativos.
+6. Construir `1d20 + 2d4`, cambiar el modificador, tirar y verificar que al reabrir el panel vuelve a `1d20`.
+7. Ejecutar un ataque y usar un consumible; comprobar que no se reconstruyen fórmulas PF1 en el módulo.
+8. Abrir un contenedor y revisar carga/cantidad sin cambiar el estado equipado al tocar una fila.
+9. Verificar Chat con mensajes públicos, tiradas, OOC, susurros y contenido oculto.
+10. Cambiar los HP desde el GM y verificar la actualización sin recarga manual.
+11. Reasignar el personaje y probar una sesión corta mediante el acceso remoto real de la mesa.
 
 Si PF1 cambia su modelo interno, las rutas se ajustan en `scripts/pf1-adapter.mjs` y `scripts/adapters/`. La aplicación y la plantilla consumen DTO simples y no leen estructuras complejas de PF1.

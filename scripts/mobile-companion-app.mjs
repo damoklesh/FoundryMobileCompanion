@@ -1,6 +1,8 @@
 import { ActionFeedbackOverlay } from "./action-feedback-overlay.mjs";
 import { FavoriteStore } from "./favorite-store.mjs";
 import { normalizedText, signed } from "./adapters/adapter-utils.mjs";
+import { CUSTOM_DICE_SIDES } from "./adapters/foundry-roll-adapter.mjs";
+import { GenericRollOverlay } from "./generic-roll-overlay.mjs";
 import { RollResultOverlay } from "./roll-result-overlay.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -86,6 +88,12 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
     actions: {
       changeTab: MobileCompanionApp.#onChangeTab,
       exitMobile: MobileCompanionApp.#onExitMobile,
+      openDiceBuilder: MobileCompanionApp.#onOpenDiceBuilder,
+      closeDiceBuilder: MobileCompanionApp.#onCloseDiceBuilder,
+      adjustDie: MobileCompanionApp.#onAdjustDie,
+      clearDice: MobileCompanionApp.#onClearDice,
+      rollCustomDice: MobileCompanionApp.#onRollCustomDice,
+      rollInitiative: MobileCompanionApp.#onRollInitiative,
       rollSave: MobileCompanionApp.#onRollSave,
       rollSkill: MobileCompanionApp.#onRollSkill,
       setFilter: MobileCompanionApp.#onSetFilter,
@@ -113,6 +121,9 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
   #favoriteStore;
   #rollResultOverlay;
   #actionFeedbackOverlay;
+  #genericRollOverlay;
+  #diceBuilderOpen = false;
+  #diceSelection = MobileCompanionApp.#defaultDiceSelection();
 
   constructor({
     adapter = null,
@@ -121,6 +132,7 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
     favoriteStore = null,
     rollResultOverlay = null,
     actionFeedbackOverlay = null,
+    genericRollOverlay = null,
     overlayDuration = 1800
   } = {}, options = {}) {
     super(options);
@@ -136,6 +148,9 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
       }
     });
     this.#actionFeedbackOverlay = actionFeedbackOverlay ?? new ActionFeedbackOverlay({
+      duration: overlayDuration
+    });
+    this.#genericRollOverlay = genericRollOverlay ?? new GenericRollOverlay({
       duration: overlayDuration
     });
   }
@@ -182,6 +197,7 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
         view,
         sectionTitle: game.i18n.localize(`MOBILE_COMPANION.Tabs.${this.#activeTab[0].toUpperCase()}${this.#activeTab.slice(1)}`)
       };
+      if (this.#diceBuilderOpen) result.diceBuilder = this.#diceContext();
       if (view.skills) result.skills = this.#skillsContext();
       if (view.spells) result.spells = this.#spellsContext();
       if (view.attacks) result.attacks = this.#attacksContext();
@@ -272,6 +288,13 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
     root?.querySelectorAll?.("[data-mc-search]").forEach((input) => {
       input.addEventListener("input", () => this.#applySearch(input.dataset.mcSearch, input.value));
     });
+    const modifier = root?.querySelector?.("[data-mc-dice-modifier]");
+    modifier?.addEventListener?.("input", () => {
+      const value = Number.parseInt(modifier.value, 10);
+      this.#diceSelection.modifier = Number.isFinite(value) ? Math.min(999, Math.max(-999, value)) : 0;
+      const preview = root.querySelector?.("[data-mc-dice-formula]");
+      if (preview) preview.textContent = this.#safeDiceFormula();
+    });
     if (this.#activeTab === "chat") {
       const stream = root?.querySelector?.(".mc-chat-stream");
       if (stream) stream.scrollTop = this.#chatStickToBottom ? stream.scrollHeight : this.#chatScrollTop;
@@ -344,6 +367,82 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
     await this.#runRoll(target, () => this.#adapters.skills?.rollSkill(target.dataset.skillId));
   }
 
+  static #defaultDiceSelection() {
+    return { dice: Object.fromEntries(CUSTOM_DICE_SIDES.map((sides) => [sides, sides === 20 ? 1 : 0])), modifier: 0 };
+  }
+
+  #safeDiceFormula() {
+    try {
+      return this.#adapters.rolls?.formula(this.#diceSelection)
+        ?? game.i18n.localize("MOBILE_COMPANION.Dice.Empty");
+    } catch {
+      return game.i18n.localize("MOBILE_COMPANION.Dice.Empty");
+    }
+  }
+
+  #diceContext() {
+    const dice = CUSTOM_DICE_SIDES.map((sides) => ({
+      sides,
+      label: `d${sides}`,
+      count: this.#diceSelection.dice[sides]
+    }));
+    return {
+      dice,
+      modifier: this.#diceSelection.modifier,
+      formula: this.#safeDiceFormula(),
+      canRoll: Boolean(this.#adapters.rolls && dice.some(({ count }) => count > 0))
+    };
+  }
+
+  static async #onOpenDiceBuilder() {
+    this.#diceSelection = MobileCompanionApp.#defaultDiceSelection();
+    this.#diceBuilderOpen = true;
+    await this.render({ force: true });
+  }
+
+  static async #onCloseDiceBuilder() {
+    this.#diceBuilderOpen = false;
+    this.#diceSelection = MobileCompanionApp.#defaultDiceSelection();
+    await this.render({ force: true });
+  }
+
+  static async #onAdjustDie(_event, target) {
+    const sides = Number(target.dataset.dieSides);
+    const delta = Number(target.dataset.delta);
+    if (!CUSTOM_DICE_SIDES.includes(sides) || ![-1, 1].includes(delta)) return;
+    this.#diceSelection.dice[sides] = Math.min(20, Math.max(0, this.#diceSelection.dice[sides] + delta));
+    await this.render({ force: true });
+  }
+
+  static async #onClearDice() {
+    this.#diceSelection = {
+      dice: Object.fromEntries(CUSTOM_DICE_SIDES.map((sides) => [sides, 0])),
+      modifier: 0
+    };
+    await this.render({ force: true });
+  }
+
+  static async #onRollCustomDice(_event, target) {
+    setBusy(target, true);
+    try {
+      const result = await this.#adapters.rolls?.roll(this.#diceSelection);
+      if (!result) return;
+      this.#genericRollOverlay.show(result);
+      this.#diceBuilderOpen = false;
+      this.#diceSelection = MobileCompanionApp.#defaultDiceSelection();
+      await this.render({ force: true });
+    } catch (error) {
+      console.error("Mobile Companion | Error al realizar una tirada personalizada", error);
+      ui.notifications.error(error.message);
+    } finally {
+      setBusy(target, false);
+    }
+  }
+
+  static async #onRollInitiative(_event, target) {
+    await this.#runAction(target, () => this.#adapters.summary?.rollInitiative());
+  }
+
   async #runRoll(target, operation) {
     if (!operation) return;
     setBusy(target, true);
@@ -403,6 +502,7 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
   _onClose(options) {
     this.#rollResultOverlay.destroy();
     this.#actionFeedbackOverlay.destroy();
+    this.#genericRollOverlay.destroy();
     return super._onClose(options);
   }
 

@@ -55,6 +55,14 @@
         </section>
 
         <section class="mc-character-actions" aria-label="{{localize "MOBILE_COMPANION.Sections.CharacterActions"}}">
+          <button type="button" data-action="rollInitiative" aria-label="{{localize "MOBILE_COMPANION.Actions.Initiative"}}" {{#unless canRoll}}disabled{{/unless}}>
+            <i class="fa-solid fa-flag-checkered" aria-hidden="true"></i>
+            <span>{{localize "MOBILE_COMPANION.Actions.Initiative"}}</span>
+          </button>
+          <button type="button" data-action="openDiceBuilder" aria-label="{{localize "MOBILE_COMPANION.Actions.CustomRoll"}}" {{#unless canRoll}}disabled{{/unless}}>
+            <i class="fa-solid fa-dice" aria-hidden="true"></i>
+            <span>{{localize "MOBILE_COMPANION.Actions.CustomRoll"}}</span>
+          </button>
           <button type="button" data-action="restActor" aria-label="{{localize "MOBILE_COMPANION.Actions.Rest"}}" {{#unless canRoll}}disabled{{/unless}}>
             <i class="fa-solid fa-bed" aria-hidden="true"></i>
             <span>{{localize "MOBILE_COMPANION.Actions.Rest"}}</span>
@@ -66,6 +74,43 @@
           <div><strong>{{actor.name}}</strong><span>{{actor.identityLabel}}</span></div>
           <h1>{{sectionTitle}}</h1>
         </header>
+      {{/if}}
+
+      {{#if diceBuilder}}
+        <div class="mc-dice-dialog" role="dialog" aria-modal="true" aria-labelledby="mc-dice-title">
+          <button class="mc-dice-backdrop" type="button" data-action="closeDiceBuilder" aria-label="{{localize "MOBILE_COMPANION.Actions.Cancel"}}"></button>
+          <section class="mc-dice-panel">
+            <header>
+              <span aria-hidden="true"><i class="fa-solid fa-dice-d20"></i></span>
+              <div><small>{{localize "MOBILE_COMPANION.Dice.Eyebrow"}}</small><h2 id="mc-dice-title">{{localize "MOBILE_COMPANION.Dice.Title"}}</h2></div>
+              <button type="button" data-action="closeDiceBuilder" aria-label="{{localize "MOBILE_COMPANION.Actions.Cancel"}}"><i class="fa-solid fa-xmark"></i></button>
+            </header>
+            <div class="mc-dice-grid">
+              {{#each diceBuilder.dice}}
+                <article class="mc-die-stepper">
+                  <strong>{{label}}</strong>
+                  <div>
+                    <button type="button" data-action="adjustDie" data-die-sides="{{sides}}" data-delta="-1" aria-label="{{localize "MOBILE_COMPANION.Dice.Remove"}} {{label}}" {{#unless count}}disabled{{/unless}}>−</button>
+                    <span aria-label="{{label}}: {{count}}">{{count}}</span>
+                    <button type="button" data-action="adjustDie" data-die-sides="{{sides}}" data-delta="1" aria-label="{{localize "MOBILE_COMPANION.Dice.Add"}} {{label}}">+</button>
+                  </div>
+                </article>
+              {{/each}}
+            </div>
+            <label class="mc-dice-modifier">
+              <span>{{localize "MOBILE_COMPANION.RollResult.Modifier"}}</span>
+              <input type="number" min="-999" max="999" step="1" value="{{diceBuilder.modifier}}" data-mc-dice-modifier inputmode="numeric">
+            </label>
+            <div class="mc-dice-preview">
+              <small>{{localize "MOBILE_COMPANION.Dice.Formula"}}</small>
+              <strong data-mc-dice-formula>{{diceBuilder.formula}}</strong>
+            </div>
+            <footer>
+              <button type="button" class="mc-dice-clear" data-action="clearDice">{{localize "MOBILE_COMPANION.Actions.Clear"}}</button>
+              <button type="button" class="mc-dice-roll" data-action="rollCustomDice" {{#unless diceBuilder.canRoll}}disabled{{/unless}}><i class="fa-solid fa-dice"></i>{{localize "MOBILE_COMPANION.Actions.Roll"}}</button>
+            </footer>
+          </section>
+        </div>
       {{/if}}
 
       {{#if view.skills}}
