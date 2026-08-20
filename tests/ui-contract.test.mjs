@@ -33,6 +33,19 @@ test("las acciones se delegan en adaptadores especializados", () => {
   assert.match(template, /data-action="useSpell"/);
   assert.match(template, /data-action="useAttack"/);
   assert.match(template, /data-action="useItem"/);
+  assert.match(template, /data-action="restActor"/);
+  assert.match(template, /class="mc-cast-button"/);
+  assert.match(template, /MOBILE_COMPANION\.Actions\.Cast/);
+});
+
+test("la UI incluye estados busy, vacíos y duración configurable", () => {
+  assert.match(main, /overlayDuration/);
+  assert.match(main, /createChatMessage[\s\S]*isNew: true/);
+  assert.match(main, /updateChatMessage[\s\S]*isNew: false/);
+  assert.match(template, /data-mc-search-empty="skills"/);
+  assert.match(template, /MOBILE_COMPANION\.Empty\.Spells/);
+  assert.match(css, /button\.is-busy/);
+  assert.match(css, /prefers-reduced-motion:\s*reduce/);
 });
 
 test("el chat nunca usa interpolación HTML sin escapar", () => {

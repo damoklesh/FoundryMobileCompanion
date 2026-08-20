@@ -83,6 +83,10 @@ function search(domain, placeholder) {
   return `<label class="mc-search"><i class="fa-solid fa-magnifying-glass"></i><input type="search" data-mc-search="${domain}" placeholder="${placeholder}"></label>`;
 }
 
+function searchEmpty(domain) {
+  return `<p class="mc-empty mc-search-empty" data-mc-search-empty="${domain}" hidden>Ningún resultado coincide con la búsqueda.</p>`;
+}
+
 function filters(domain, definitions) {
   return `<div class="mc-filter-bar" role="group">${definitions.map(([id, label]) => `<button type="button" class="${state.filters[domain] === id ? "is-active" : ""}" data-preview-filter="${domain}" data-filter="${id}">${label}</button>`).join("")}</div>`;
 }
@@ -100,7 +104,8 @@ function favoriteButton(domain, id) {
 function mainView() {
   return `<header class="mc-hero" aria-labelledby="preview-character-name"><img class="mc-hero-backdrop" alt="" src="${portrait}"><div class="mc-portrait-frame"><img class="mc-portrait" alt="Thorgar Ironwolf" src="${portrait}"><span class="mc-portrait-crest"><i class="fa-solid fa-shield-halved"></i></span></div><div class="mc-nameplate"><h1 id="preview-character-name">Thorgar Ironwolf</h1><p><span></span>Humano · Guerrero 8<span></span></p></div></header>
     <section class="mc-vitals" aria-label="Defensa y vida"><article class="mc-stat mc-ac"><h2>CA</h2><strong>21</strong><i class="fa-solid fa-shield-halved"></i></article><article class="mc-stat mc-health"><h2>Vida</h2><p><strong>34</strong><span>/ 42</span></p><div class="mc-health-bar" role="progressbar" aria-valuemin="0" aria-valuemax="42" aria-valuenow="34"><span style="width:81%"></span></div></article></section>
-    <section class="mc-saves" aria-labelledby="preview-saves-heading"><div class="mc-section-title"><span></span><h2 id="preview-saves-heading">Salvaciones</h2><span></span></div><div class="mc-save-grid">${[["Fortaleza",8,"fa-shield"],["Reflejos",5,"fa-feather-pointed"],["Voluntad",10,"fa-brain"]].map(([label,modifier,icon]) => `<button data-preview-roll data-label="${label}" data-modifier="${modifier}" aria-label="Tirar ${label} +${modifier}"><span class="mc-save-label">${label}</span><strong>+${modifier}</strong><small><i class="fa-solid ${icon}"></i></small></button>`).join("")}</div></section>`;
+    <section class="mc-saves" aria-labelledby="preview-saves-heading"><div class="mc-section-title"><span></span><h2 id="preview-saves-heading">Salvaciones</h2><span></span></div><div class="mc-save-grid">${[["Fortaleza",8,"fa-shield"],["Reflejos",5,"fa-feather-pointed"],["Voluntad",10,"fa-brain"]].map(([label,modifier,icon]) => `<button data-preview-roll data-label="${label}" data-modifier="${modifier}" aria-label="Tirar ${label} +${modifier}"><span class="mc-save-label">${label}</span><strong>+${modifier}</strong><small><i class="fa-solid ${icon}"></i></small></button>`).join("")}</div></section>
+    <section class="mc-character-actions" aria-label="Acciones del personaje"><button type="button" data-preview-use="Descanso" data-label="Descansar" aria-label="Descansar"><i class="fa-solid fa-bed"></i><span>Descansar</span></button></section>`;
 }
 
 function skillRow(item) {
@@ -110,18 +115,18 @@ function skillRow(item) {
 function skillsView() {
   const favorites = skills.filter((item) => state.favorites.skills.has(item.id)).map(skillRow).join("");
   const others = skills.filter((item) => !state.favorites.skills.has(item.id)).map(skillRow).join("");
-  return `${header("Habilidades")}<section class="mc-list-view" data-view="skills">${search("skills", "Buscar habilidades...")}${filters("skills", [["all","Todo"],["trained","Entrenadas"],["favorites","Favoritos"]])}${section("skills", '<i class="fa-solid fa-star"></i> Favoritos', favorites)}${section("skills", `Todas las habilidades <span>${skills.length}</span>`, others)}</section>`;
+  return `${header("Habilidades")}<section class="mc-list-view" data-view="skills">${search("skills", "Buscar habilidades...")}${filters("skills", [["all","Todo"],["trained","Entrenadas"],["favorites","Favoritos"]])}${section("skills", '<i class="fa-solid fa-star"></i> Favoritos', favorites)}${section("skills", `Todas las habilidades <span>${skills.length}</span>`, others)}${searchEmpty("skills")}</section>`;
 }
 
 function spellRow(item) {
-  return `<article class="mc-list-row mc-spell-row is-${item.state}" data-mc-domain-row="spells" data-kinds="${item.castable ? "available" : ""}" data-search="${escape(item.name)} ${escape(item.school)}">${favoriteButton("spells", item.id)}<button class="mc-row-action" type="button" data-preview-use="Conjuro" data-label="${escape(item.name)}" ${item.castable ? "" : "disabled"}><span class="mc-row-copy"><strong>${escape(item.name)}</strong><small>${escape(item.school)} · ${item.stateLabel} · ${item.uses}</small></span><b class="mc-level-badge">${item.level}</b></button></article>`;
+  return `<article class="mc-list-row mc-spell-row is-${item.state}" data-mc-domain-row="spells" data-kinds="${item.castable ? "available" : ""}" data-search="${escape(item.name)} ${escape(item.school)}">${favoriteButton("spells", item.id)}<span class="mc-row-copy"><strong>${escape(item.name)}</strong><small>${escape(item.school)} · ${item.stateLabel} · ${item.uses}</small></span><b class="mc-level-badge">${item.level}</b><button class="mc-cast-button" type="button" data-preview-use="Conjuro" data-label="${escape(item.name)}" aria-label="Lanzar ${escape(item.name)}" ${item.castable ? "" : "disabled"}><i class="fa-solid fa-wand-sparkles"></i><span>Lanzar</span></button></article>`;
 }
 
 function spellsView() {
   const items = spells[state.spellbook];
   const favorites = items.filter((item) => state.favorites.spells.has(item.id)).map(spellRow).join("");
   const levels = [...new Set(items.filter((item) => !state.favorites.spells.has(item.id)).map((item) => item.level))].sort().map((level) => section("spells", `Nivel ${level}`, items.filter((item) => item.level === level && !state.favorites.spells.has(item.id)).map(spellRow).join(""))).join("");
-  return `${header("Conjuros")}<section class="mc-list-view" data-view="spells"><div class="mc-book-tabs" role="tablist"><button role="tab" aria-selected="${state.spellbook === "primary"}" class="${state.spellbook === "primary" ? "is-active" : ""}" data-preview-book="primary">Mago</button><button role="tab" aria-selected="${state.spellbook === "secondary"}" class="${state.spellbook === "secondary" ? "is-active" : ""}" data-preview-book="secondary">Clérigo</button></div>${search("spells", "Buscar conjuros...")}${filters("spells", [["all","Todo"],["available","Disponibles"],["favorites","Favoritos"]])}<div class="mc-slots" aria-label="Espacios de conjuro">${[0,1,2,3].map((level) => `<span><small>${level}</small><strong>${level ? `${4-level}/${5-level}` : "4/4"}</strong></span>`).join("")}</div>${section("spells", '<i class="fa-solid fa-star"></i> Favoritos', favorites)}${levels}</section>`;
+  return `${header("Conjuros")}<section class="mc-list-view" data-view="spells"><div class="mc-book-tabs" role="tablist"><button role="tab" aria-selected="${state.spellbook === "primary"}" class="${state.spellbook === "primary" ? "is-active" : ""}" data-preview-book="primary">Mago</button><button role="tab" aria-selected="${state.spellbook === "secondary"}" class="${state.spellbook === "secondary" ? "is-active" : ""}" data-preview-book="secondary">Clérigo</button></div>${search("spells", "Buscar conjuros...")}${filters("spells", [["all","Todo"],["available","Disponibles"],["favorites","Favoritos"]])}<div class="mc-slots" aria-label="Espacios de conjuro">${[0,1,2,3].map((level) => `<span><small>${level}</small><strong>${level ? `${4-level}/${5-level}` : "4/4"}</strong></span>`).join("")}</div>${section("spells", '<i class="fa-solid fa-star"></i> Favoritos', favorites)}${levels}${searchEmpty("spells")}</section>`;
 }
 
 function attackRow(item) {
@@ -130,7 +135,7 @@ function attackRow(item) {
 
 function attacksView() {
   const favorites = attacks.filter((item) => state.favorites.attacks.has(item.id)).map(attackRow).join("");
-  return `${header("Ataques")}<section class="mc-list-view" data-view="attacks">${search("attacks", "Buscar ataques...")}${filters("attacks", [["all","Todo"],["weapon","Armas"],["special","Especiales"],["favorites","Favoritos"]])}${section("attacks", '<i class="fa-solid fa-star"></i> Favoritos', favorites)}${section("attacks", "Ataques con armas", attacks.filter((item) => item.type === "weapon" && !state.favorites.attacks.has(item.id)).map(attackRow).join(""))}${section("attacks", "Acciones especiales", attacks.filter((item) => item.type === "special").map(attackRow).join(""))}</section>`;
+  return `${header("Ataques")}<section class="mc-list-view" data-view="attacks">${search("attacks", "Buscar ataques...")}${filters("attacks", [["all","Todo"],["weapon","Armas"],["special","Especiales"],["favorites","Favoritos"]])}${section("attacks", '<i class="fa-solid fa-star"></i> Favoritos', favorites)}${section("attacks", "Ataques con armas", attacks.filter((item) => item.type === "weapon" && !state.favorites.attacks.has(item.id)).map(attackRow).join(""))}${section("attacks", "Acciones especiales", attacks.filter((item) => item.type === "special").map(attackRow).join(""))}${searchEmpty("attacks")}</section>`;
 }
 
 function inventoryRow(item) {
@@ -138,7 +143,7 @@ function inventoryRow(item) {
 }
 
 function inventoryView() {
-  return `${header("Inventario")}<section class="mc-list-view" data-view="inventory">${search("inventory", "Buscar en el inventario...")}${filters("inventory", [["all","Todo"],["equipped","Equipado"],["consumable","Consumibles"],["container","Contenedores"]])}<div class="mc-inventory-summary"><span><i class="fa-solid fa-weight-hanging"></i><small>Carga</small><strong>38 / 100</strong></span><span><i class="fa-solid fa-coins"></i><small>Monedas</small><strong>125 po · 8 pp</strong></span></div>${section("inventory", "Equipado", inventory.filter((item) => item.equipped).map(inventoryRow).join(""))}${section("inventory", "Mochila y contenedores", inventory.filter((item) => !item.equipped).map(inventoryRow).join(""))}</section>`;
+  return `${header("Inventario")}<section class="mc-list-view" data-view="inventory">${search("inventory", "Buscar en el inventario...")}${filters("inventory", [["all","Todo"],["equipped","Equipado"],["consumable","Consumibles"],["container","Contenedores"]])}<div class="mc-inventory-summary"><span><i class="fa-solid fa-weight-hanging"></i><small>Carga</small><strong>38 / 100</strong></span><span><i class="fa-solid fa-coins"></i><small>Monedas</small><strong>125 po · 8 pp</strong></span></div>${section("inventory", "Equipado", inventory.filter((item) => item.equipped).map(inventoryRow).join(""))}${section("inventory", "Mochila y contenedores", inventory.filter((item) => !item.equipped).map(inventoryRow).join(""))}${searchEmpty("inventory")}</section>`;
 }
 
 function chatView() {
@@ -166,6 +171,19 @@ function applyFilter(domain) {
   if (domain === "chat") shell.querySelectorAll("[data-chat-kind]").forEach((message) => { message.hidden = selected !== "all" && message.dataset.chatKind !== selected; });
 }
 
+function runPreviewAction(target, operation) {
+  if (target.disabled || target.getAttribute("aria-busy") === "true") return;
+  target.disabled = true;
+  target.classList.add("is-busy");
+  target.setAttribute("aria-busy", "true");
+  setTimeout(() => {
+    target.disabled = false;
+    target.classList.remove("is-busy");
+    target.removeAttribute("aria-busy");
+    operation();
+  }, 140);
+}
+
 shell.addEventListener("click", (event) => {
   const target = event.target.closest("button");
   if (!target) return;
@@ -179,10 +197,12 @@ shell.addEventListener("click", (event) => {
   }
   if ("previewRoll" in target.dataset || target.dataset.previewSkill) {
     const modifier = Number(target.dataset.modifier);
-    rollOverlay.show({ label: target.dataset.label, naturalRoll, modifier, total: naturalRoll + modifier });
+    runPreviewAction(target, () => rollOverlay.show({ label: target.dataset.label, naturalRoll, modifier, total: naturalRoll + modifier }));
     return;
   }
-  if (target.dataset.previewUse) actionOverlay.show({ label: target.dataset.label, detail: `${target.dataset.previewUse} resuelto por PF1.` });
+  if (target.dataset.previewUse) {
+    runPreviewAction(target, () => actionOverlay.show({ label: target.dataset.label, detail: `${target.dataset.previewUse} resuelto por PF1.` }));
+  }
 });
 
 shell.addEventListener("input", (event) => {
@@ -197,6 +217,11 @@ shell.addEventListener("input", (event) => {
   shell.querySelectorAll(`[data-mc-domain-section="${domain}"]`).forEach((sectionElement) => {
     sectionElement.hidden = !sectionElement.querySelector(`[data-mc-domain-row="${domain}"]:not([hidden])`);
   });
+  const empty = shell.querySelector(`[data-mc-search-empty="${domain}"]`);
+  if (empty) {
+    const hasVisibleRows = [...shell.querySelectorAll(`[data-mc-domain-row="${domain}"]`)].some((row) => !row.hidden);
+    empty.hidden = !query || hasVisibleRows;
+  }
 });
 
 render();

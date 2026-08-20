@@ -96,6 +96,27 @@ test("delega las salvaciones en ActorPF con skipDialog", async () => {
   assert.deepEqual(receivedOptions, { skipDialog: true });
 });
 
+test("delega el descanso completo en ActorPF.performRest", async () => {
+  const calls = [];
+  const actor = actorFixture({
+    performRest: async (options) => {
+      calls.push(options);
+      return { options, updateData: {}, itemUpdates: [] };
+    }
+  });
+
+  const feedback = await new PF1Adapter(actor).rest();
+
+  assert.deepEqual(calls, [{ verbose: true }]);
+  assert.equal(feedback.label, "Descansar");
+  assert.match(feedback.detail, /descanso/i);
+});
+
+test("no publica feedback si un hook de PF1 cancela el descanso", async () => {
+  const adapter = new PF1Adapter(actorFixture({ performRest: async () => undefined }));
+  assert.equal(await adapter.rest(), null);
+});
+
 test("extrae el resultado evaluado para Reflejos y Voluntad", () => {
   const adapter = new PF1Adapter(actorFixture());
   const message = { rolls: [{ d20: { total: 17 }, bonus: -2, total: 15 }] };

@@ -39,6 +39,9 @@ test.describe("recorridos críticos de Mobile Companion", () => {
     await expect(page.locator('[data-mc-domain-row="skills"]:visible')).toHaveCount(1);
     await expect(page.getByText("Artesanía (Alquimia)")).toBeVisible();
 
+    await page.getByPlaceholder("Buscar habilidades...").fill("sin-coincidencias");
+    await expect(page.getByText("Ningún resultado coincide con la búsqueda.")).toBeVisible();
+
     await page.getByPlaceholder("Buscar habilidades...").fill("");
     await page.getByRole("button", { name: "Entrenadas" }).click();
     await expect(page.locator('[data-mc-domain-row="skills"]:visible')).toHaveCount(6);
@@ -63,7 +66,9 @@ test.describe("recorridos críticos de Mobile Companion", () => {
     await page.getByRole("button", { name: "Disponibles" }).click();
     await expect(page.locator('[data-mc-domain-row="spells"]:visible')).toHaveCount(3);
 
-    await page.getByRole("button", { name: /Curar heridas leves/ }).click();
+    const castButton = page.getByRole("button", { name: "Lanzar Curar heridas leves" });
+    await castButton.click();
+    await expect(castButton).toHaveAttribute("aria-busy", "true");
     await expect(page.getByRole("status")).toContainText("Curar heridas leves");
     await expect(page.getByRole("status")).toBeHidden({ timeout: 1000 });
   });
@@ -112,6 +117,26 @@ test.describe("recorridos críticos de Mobile Companion", () => {
     }));
     expect(during).toEqual(before);
     await expect(overlay).toBeHidden({ timeout: 1200 });
+  });
+
+  test("descansar protege la doble pulsación y publica feedback", async ({ page }) => {
+    await openPreview(page, "duration=350");
+    const rest = page.getByRole("button", { name: "Descansar" });
+
+    await rest.click();
+    await expect(rest).toBeDisabled();
+    await expect(rest).toHaveAttribute("aria-busy", "true");
+    await expect(page.getByRole("status")).toContainText("Descansar");
+    await expect(page.getByRole("status")).toBeHidden({ timeout: 1000 });
+  });
+
+  test("respeta la preferencia de movimiento reducido", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openPreview(page, "naturalRoll=14&duration=350");
+    await page.getByRole("button", { name: /Fortaleza/ }).click();
+    const overlayCard = page.locator(".roll-result-overlay__card");
+    await expect(overlayCard).toBeVisible();
+    await expect(overlayCard).toHaveCSS("animation-name", "none");
   });
 });
 

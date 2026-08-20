@@ -80,6 +80,23 @@ export class PF1Adapter {
     return this.extractRollResult(result, saveId);
   }
 
+  async rest() {
+    if (!this.actor.isOwner) {
+      throw new Error("El usuario actual no tiene permiso para descansar con este Actor.");
+    }
+    if (typeof this.actor.performRest !== "function") {
+      throw new Error("Este Actor PF1 no expone la API nativa performRest().");
+    }
+
+    const result = await this.actor.performRest({ verbose: true });
+    if (!result) return null;
+    return {
+      label: globalThis.game?.i18n?.localize?.("MOBILE_COMPANION.Actions.Rest") ?? "Descansar",
+      detail: globalThis.game?.i18n?.localize?.("MOBILE_COMPANION.Feedback.RestCompleted")
+        ?? "PF1 ha completado el descanso."
+    };
+  }
+
   /**
    * Convierte el ChatMessage devuelto por PF1 v11.11 en un modelo neutral.
    * PF1 conserva la responsabilidad de evaluar la tirada y publicarla en chat.

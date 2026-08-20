@@ -29,6 +29,17 @@ Hooks.once("init", () => {
     type: Object,
     default: {}
   });
+
+  game.settings.register(MODULE_ID, "overlayDuration", {
+    name: "MOBILE_COMPANION.Settings.OverlayDuration.Name",
+    hint: "MOBILE_COMPANION.Settings.OverlayDuration.Hint",
+    scope: "client",
+    config: true,
+    type: Number,
+    default: 1800,
+    range: { min: 1000, max: 5000, step: 100 },
+    onChange: () => syncMobileMode()
+  });
 });
 
 Hooks.once("ready", async () => {
@@ -52,9 +63,9 @@ Hooks.on("deleteActor", (actor) => {
   syncMobileMode({ notify: true });
 });
 
-for (const hook of ["createChatMessage", "updateChatMessage", "deleteChatMessage"]) {
-  Hooks.on(hook, () => mobileApp?.onChatChanged());
-}
+Hooks.on("createChatMessage", () => mobileApp?.onChatChanged({ isNew: true }));
+Hooks.on("updateChatMessage", () => mobileApp?.onChatChanged({ isNew: false }));
+Hooks.on("deleteChatMessage", () => mobileApp?.onChatChanged({ isNew: false }));
 
 function onMediaChange() {
   if (game.settings.get(MODULE_ID, "forceMobile")) return;
@@ -92,6 +103,7 @@ async function syncMobileMode({ notify = false } = {}) {
     appOptions = { error };
   } else {
     appOptions = {
+      overlayDuration: game.settings.get(MODULE_ID, "overlayDuration"),
       adapters: {
         summary: new PF1Adapter(actor),
         attacks: new PF1AttackAdapter(actor),

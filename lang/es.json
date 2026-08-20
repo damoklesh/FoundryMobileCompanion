@@ -3,8 +3,10 @@
     "Title": "Mobile Companion",
     "Actions": {
       "AddFavorite": "Añadir a favoritos",
+      "Cast": "Lanzar",
       "Exit": "Salir del modo móvil forzado",
       "RemoveFavorite": "Quitar de favoritos",
+      "Rest": "Descansar",
       "Roll": "Tirar",
       "Use": "Usar"
     },
@@ -15,7 +17,11 @@
     },
     "Empty": {
       "Attacks": "Este personaje no tiene acciones de ataque utilizables.",
-      "Inventory": "No hay objetos que coincidan con el filtro."
+      "Chat": "No hay mensajes visibles que coincidan con el filtro.",
+      "Inventory": "No hay objetos que coincidan con el filtro.",
+      "Search": "Ningún resultado coincide con la búsqueda.",
+      "Skills": "No hay habilidades que coincidan con el filtro.",
+      "Spells": "No hay conjuros preparados o disponibles para este filtro."
     },
     "Errors": {
       "NoCharacter": "No tienes un personaje asignado. Pide al GM que asigne uno a tu usuario.",
@@ -26,6 +32,7 @@
     "Feedback": {
       "AttackUsed": "PF1 ha resuelto el ataque y publicado su mensaje.",
       "ItemUsed": "PF1 ha resuelto el uso del objeto.",
+      "RestCompleted": "PF1 ha completado el descanso y restaurado los recursos correspondientes.",
       "SpellUsed": "PF1 ha resuelto el conjuro y publicado su mensaje."
     },
     "Filters": {
@@ -37,6 +44,10 @@
     "Identity": { "Level": "Nivel {level}" },
     "Inventory": { "Currency": "Monedas", "Equipped": "Equipado", "Weight": "Carga" },
     "RollResult": { "Modifier": "Modificador", "NaturalRoll": "D20", "Total": "Total" },
+    "Rest": {
+      "Confirm": "Se aplicará un descanso completo de 8 horas mediante las reglas de PF1. Se restaurarán la vida y los usos diarios correspondientes. ¿Continuar?",
+      "Title": "Confirmar descanso"
+    },
     "Saves": { "Fortitude": "Fortaleza", "Reflex": "Reflejos", "Will": "Voluntad" },
     "Search": {
       "Attacks": "Buscar ataques...", "Inventory": "Buscar en el inventario...",
@@ -44,7 +55,7 @@
     },
     "Sections": {
       "AllSkills": "Todas las habilidades", "Backpack": "Mochila y contenedores",
-      "Equipped": "Equipado", "Favorites": "Favoritos", "Filters": "Filtros",
+      "CharacterActions": "Acciones del personaje", "Equipped": "Equipado", "Favorites": "Favoritos", "Filters": "Filtros",
       "Navigation": "Navegación", "Saves": "Salvaciones",
       "SpecialActions": "Acciones especiales", "Vitals": "Defensa y vida",
       "WeaponAttacks": "Ataques con armas"
@@ -53,6 +64,10 @@
       "ForceMobile": {
         "Hint": "Abre Mobile Companion aunque el dispositivo no cumpla la detección automática de pantalla táctil estrecha.",
         "Name": "Forzar modo móvil"
+      },
+      "OverlayDuration": {
+        "Hint": "Tiempo durante el que permanecen visibles los resultados de tiradas y las confirmaciones de acciones.",
+        "Name": "Duración del feedback (ms)"
       }
     },
     "Skills": { "Ranks": "rangos", "TrainedOnly": "solo entrenada" },

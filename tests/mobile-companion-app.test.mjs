@@ -169,3 +169,49 @@ test("cambia a Habilidades y prepara su vista mediante PF1SkillAdapter", async (
   assert.equal(context.skills.favorites[0].id, "per");
   assert.deepEqual(calls, [["per"]]);
 });
+
+test("solo incrementa el badge del chat al crear mensajes", async () => {
+  const app = new MobileCompanionApp({ adapter: adapterFixture() });
+
+  await app.onChatChanged({ isNew: false });
+  let context = await app._prepareContext({});
+  assert.equal(context.tabs.find(({ id }) => id === "chat").badge, null);
+
+  await app.onChatChanged({ isNew: true });
+  context = await app._prepareContext({});
+  assert.equal(context.tabs.find(({ id }) => id === "chat").badge, 1);
+});
+
+test("descansar usa el adaptador PF1 y expone estado busy", async () => {
+  let finishRest;
+  const adapter = adapterFixture();
+  adapter.rest = () => new Promise((resolve) => { finishRest = resolve; });
+  const feedback = [];
+  const attributes = new Map();
+  const classes = new Set();
+  const target = {
+    disabled: false,
+    dataset: {},
+    classList: { toggle: (name, active) => active ? classes.add(name) : classes.delete(name) },
+    setAttribute: (name, value) => attributes.set(name, value),
+    removeAttribute: (name) => attributes.delete(name)
+  };
+  const app = new MobileCompanionApp({
+    adapter,
+    rollResultOverlay: { show: () => {}, destroy: () => {} },
+    actionFeedbackOverlay: { show: (value) => feedback.push(value), destroy: () => {} }
+  });
+
+  const pending = MobileCompanionApp.DEFAULT_OPTIONS.actions.restActor.call(app, {}, target);
+  await Promise.resolve();
+  assert.equal(target.disabled, true);
+  assert.equal(attributes.get("aria-busy"), "true");
+  assert.equal(classes.has("is-busy"), true);
+
+  finishRest({ label: "Descansar", detail: "Descanso completo" });
+  await pending;
+  assert.equal(target.disabled, false);
+  assert.equal(attributes.has("aria-busy"), false);
+  assert.equal(classes.has("is-busy"), false);
+  assert.equal(feedback.length, 1);
+});

@@ -15,11 +15,15 @@ Módulo mini-POC para usar Pathfinder 1e desde un teléfono sin crear un cliente
 - Seis vistas operativas: Principal, Ataques, Inventario, Habilidades, Conjuros y Chat.
 - Habilidades estándar y subhabilidades dinámicas mediante `actor.allSkills`, `getSkillInfo()` y `rollSkill()`.
 - Spellbooks reales, espacios, disponibilidad y lanzamiento mediante `ItemSpellPF.use()`.
+- Botón **Lanzar** explícito en cada conjuro disponible, con bloqueo visual mientras PF1 resuelve la acción.
 - Ataques de armas y acciones especiales mediante las acciones nativas de `ItemPF.use()`.
 - Inventario físico, carga, moneda, contenedores y uso explícito de consumibles; una fila normal nunca cambia el estado equipado.
 - Chat reciente de solo lectura, con filtros y protección de `visible` e `isContentVisible`.
 - Favoritos por usuario y Actor para habilidades, conjuros y ataques.
 - `ActionFeedbackOverlay` para acciones que no producen una única tirada d20 extraíble.
+- Descanso completo con confirmación mediante `ActorPF.performRest({ verbose: true })`.
+- Estados vacíos, feedback de ejecución, protección de doble toque y soporte para `prefers-reduced-motion`.
+- Duración del feedback configurable por cliente entre 1 y 5 segundos.
 - UI responsive inspirada en la maqueta medieval, con soporte para safe areas y orientación horizontal.
 
 Fuera del alcance actual: editar HP o equipamiento, mapa/canvas, movimiento táctico, gestión del combate, envío/edición de chat, aplicación nativa, REST, backend y WebSocket propio.
@@ -119,8 +123,9 @@ El acceso remoto, HTTPS, certificados y red deben estar configurados previamente
 1. Entra al mundo con un usuario que tenga personaje asignado.
 2. Abre **Game Settings → Configure Settings → Module Settings**.
 3. Activa **Forzar modo móvil**.
-4. La pantalla Mobile Companion aparecerá aunque el viewport no sea móvil.
-5. En un dispositivo con ratón aparece un pequeño botón de pantalla en la esquina superior derecha para desactivar el modo forzado.
+4. Ajusta **Duración del feedback (ms)** si deseas cambiar cuánto permanecen visibles los overlays.
+5. La pantalla Mobile Companion aparecerá aunque el viewport no sea móvil.
+6. En un dispositivo con ratón aparece un pequeño botón de pantalla en la esquina superior derecha para desactivar el modo forzado.
 
 ## Actualización del módulo
 
@@ -130,7 +135,7 @@ El acceso remoto, HTTPS, certificados y red deben estar configurados previamente
 4. Inicia Foundry y confirma la versión mostrada en **Manage Modules**.
 5. Fuerza una recarga del navegador si todavía se sirve CSS antiguo.
 
-El módulo no modifica ni duplica datos del personaje. Solo guarda en el cliente los IDs marcados como favoritos, separados por usuario/navegador y Actor.
+El módulo no mantiene copias del personaje ni escribe rutas PF1 manualmente. Las modificaciones solo ocurren al ejecutar una acción explícita —lanzar, atacar, usar o descansar— y siempre se delegan en la API nativa de PF1. Los favoritos se guardan en el cliente, separados por usuario/navegador y Actor.
 
 ## Validación para desarrollo
 
@@ -174,7 +179,11 @@ Playwright inicia automáticamente el servidor local de `dev/preview.html`. El p
 http://127.0.0.1:4173/dev/preview.html?naturalRoll=14&duration=5000
 ```
 
-Las capturas de referencia versionadas cubren las seis vistas en `390 × 844` y `844 × 390`. Las pruebas funcionales cubren navegación, búsqueda, filtros, favoritos, spellbooks, habilidades con IDs compuestos, ataques, consumibles, privacidad del chat, feedback temporal y ausencia de desplazamientos del layout.
+Las capturas de referencia versionadas cubren las seis vistas en `390 × 844` y `844 × 390`. Las pruebas funcionales cubren navegación, búsqueda, estados vacíos, filtros, favoritos, spellbooks, habilidades con IDs compuestos, lanzamiento explícito, descanso, protección de doble pulsación, movimiento reducido, privacidad del chat, feedback temporal y ausencia de desplazamientos del layout.
+
+## Integración continua
+
+El workflow `.github/workflows/ci.yml` se ejecuta en cada push o pull request a `main` o `master`, y también puede iniciarse manualmente. Instala Node y Chromium, ejecuta `npm run check` y conserva el informe y los fallos de Playwright como artifacts de GitHub Actions.
 
 Estas pruebas aíslan la UI y la frontera PF1, pero no sustituyen una comprobación final dentro de un mundo real: la creación efectiva del `ChatMessage` debe validarse con Foundry v13 y PF1 v11.11 antes de publicar una versión.
 
@@ -183,10 +192,11 @@ Estas pruebas aíslan la UI y la frontera PF1, pero no sustituyen una comprobaci
 1. Confirmar las rutas con un Actor real en PF1 v11.11.
 2. Tirar `fort`, `ref`, `will` y una habilidad con subhabilidad; comprobar sus ChatMessage y overlays.
 3. Lanzar un conjuro preparado y otro sin usos; comprobar consumo y comportamiento nativo de PF1.
-4. Ejecutar un ataque y usar un consumible; comprobar que no se reconstruyen fórmulas en el módulo.
-5. Abrir un contenedor y revisar carga/cantidad sin cambiar el estado equipado al tocar una fila.
-6. Verificar Chat con mensajes públicos, tiradas, OOC, susurros y contenido oculto.
-7. Cambiar los HP desde el GM y verificar la actualización sin recarga manual.
-8. Reasignar el personaje y probar una sesión corta mediante el acceso remoto real de la mesa.
+4. Confirmar un descanso y comprobar la restauración de vida, spellbooks y usos diarios según PF1.
+5. Ejecutar un ataque y usar un consumible; comprobar que no se reconstruyen fórmulas en el módulo.
+6. Abrir un contenedor y revisar carga/cantidad sin cambiar el estado equipado al tocar una fila.
+7. Verificar Chat con mensajes públicos, tiradas, OOC, susurros y contenido oculto.
+8. Cambiar los HP desde el GM y verificar la actualización sin recarga manual.
+9. Reasignar el personaje y probar una sesión corta mediante el acceso remoto real de la mesa.
 
 Si PF1 cambia su modelo interno, las rutas se ajustan en `scripts/pf1-adapter.mjs` y `scripts/adapters/`. La aplicación y la plantilla consumen DTO simples y no leen estructuras complejas de PF1.

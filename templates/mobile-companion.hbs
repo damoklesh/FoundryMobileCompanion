@@ -53,6 +53,13 @@
             {{/each}}
           </div>
         </section>
+
+        <section class="mc-character-actions" aria-label="{{localize "MOBILE_COMPANION.Sections.CharacterActions"}}">
+          <button type="button" data-action="restActor" aria-label="{{localize "MOBILE_COMPANION.Actions.Rest"}}" {{#unless canRoll}}disabled{{/unless}}>
+            <i class="fa-solid fa-bed" aria-hidden="true"></i>
+            <span>{{localize "MOBILE_COMPANION.Actions.Rest"}}</span>
+          </button>
+        </section>
       {{else}}
         <header class="mc-list-header">
           <img src="{{actor.image}}" alt="{{actor.name}}">
@@ -86,6 +93,8 @@
               </article>
             {{/each}}
           </section>
+          {{#unless skills.count}}<p class="mc-empty">{{localize "MOBILE_COMPANION.Empty.Skills"}}</p>{{/unless}}
+          <p class="mc-empty mc-search-empty" data-mc-search-empty="skills" hidden>{{localize "MOBILE_COMPANION.Empty.Search"}}</p>
         </section>
       {{/if}}
 
@@ -102,8 +111,10 @@
             <section class="mc-list-section" data-mc-domain-section="spells"><h3><i class="fa-solid fa-star"></i>{{localize "MOBILE_COMPANION.Sections.Favorites"}}</h3>
               {{#each spells.favorites}}
                 <article class="mc-list-row mc-spell-row is-{{state}}" data-mc-domain-row="spells" data-search="{{name}} {{school}}">
-                  <button class="mc-favorite is-active" type="button" data-action="toggleFavorite" data-domain="spells" data-favorite-id="{{id}}"><i class="fa-solid fa-star"></i></button>
-                  <button class="mc-row-action" type="button" data-action="useSpell" data-item-id="{{itemId}}" {{#unless castable}}disabled{{/unless}}><span class="mc-row-copy"><strong>{{name}}</strong><small>{{school}} · {{stateLabel}} · {{resources.label}}</small></span><b class="mc-level-badge">{{level}}</b></button>
+                  <button class="mc-favorite is-active" type="button" data-action="toggleFavorite" data-domain="spells" data-favorite-id="{{id}}" aria-label="{{localize "MOBILE_COMPANION.Actions.RemoveFavorite"}}"><i class="fa-solid fa-star"></i></button>
+                  <span class="mc-row-copy"><strong>{{name}}</strong><small>{{school}} · {{stateLabel}} · {{resources.label}}</small></span>
+                  <b class="mc-level-badge" aria-label="{{localize "MOBILE_COMPANION.Spells.Level" level=level}}">{{level}}</b>
+                  <button class="mc-cast-button" type="button" data-action="useSpell" data-item-id="{{itemId}}" aria-label="{{localize "MOBILE_COMPANION.Actions.Cast"}} {{name}}" {{#unless castable}}disabled{{/unless}}><i class="fa-solid fa-wand-sparkles" aria-hidden="true"></i><span>{{localize "MOBILE_COMPANION.Actions.Cast"}}</span></button>
                 </article>
               {{/each}}
             </section>
@@ -112,12 +123,16 @@
             <section class="mc-list-section" data-mc-domain-section="spells"><h3>{{label}}</h3>
               {{#each items}}
                 <article class="mc-list-row mc-spell-row is-{{state}}" data-mc-domain-row="spells" data-search="{{name}} {{school}}">
-                  <button class="mc-favorite" type="button" data-action="toggleFavorite" data-domain="spells" data-favorite-id="{{id}}"><i class="fa-regular fa-star"></i></button>
-                  <button class="mc-row-action" type="button" data-action="useSpell" data-item-id="{{itemId}}" {{#unless castable}}disabled{{/unless}}><span class="mc-row-copy"><strong>{{name}}</strong><small>{{school}} · {{stateLabel}} · {{resources.label}}</small></span><b class="mc-level-badge">{{level}}</b></button>
+                  <button class="mc-favorite" type="button" data-action="toggleFavorite" data-domain="spells" data-favorite-id="{{id}}" aria-label="{{localize "MOBILE_COMPANION.Actions.AddFavorite"}}"><i class="fa-regular fa-star"></i></button>
+                  <span class="mc-row-copy"><strong>{{name}}</strong><small>{{school}} · {{stateLabel}} · {{resources.label}}</small></span>
+                  <b class="mc-level-badge" aria-label="{{localize "MOBILE_COMPANION.Spells.Level" level=level}}">{{level}}</b>
+                  <button class="mc-cast-button" type="button" data-action="useSpell" data-item-id="{{itemId}}" aria-label="{{localize "MOBILE_COMPANION.Actions.Cast"}} {{name}}" {{#unless castable}}disabled{{/unless}}><i class="fa-solid fa-wand-sparkles" aria-hidden="true"></i><span>{{localize "MOBILE_COMPANION.Actions.Cast"}}</span></button>
                 </article>
               {{/each}}
             </section>
           {{/each}}
+          {{#unless spells.count}}<p class="mc-empty">{{localize "MOBILE_COMPANION.Empty.Spells"}}</p>{{/unless}}
+          <p class="mc-empty mc-search-empty" data-mc-search-empty="spells" hidden>{{localize "MOBILE_COMPANION.Empty.Search"}}</p>
         </section>
       {{/if}}
 
@@ -136,6 +151,7 @@
             <article class="mc-list-row mc-attack-row" data-mc-domain-row="attacks" data-search="{{name}} {{typeLabel}}"><button class="mc-favorite" type="button" data-action="toggleFavorite" data-domain="attacks" data-favorite-id="{{id}}"><i class="fa-regular fa-star"></i></button><button class="mc-row-action" type="button" data-action="useAttack" data-item-id="{{itemId}}" data-action-id="{{actionId}}" {{#unless usable}}disabled{{/unless}}><span class="mc-row-copy"><strong>{{name}}</strong><small>{{typeLabel}}{{#if properties}} · {{properties}}{{/if}}</small></span><b><i class="fa-solid fa-bolt"></i></b></button></article>
           {{/each}}</section>{{/if}}
           {{#unless attacks.count}}<p class="mc-empty">{{localize "MOBILE_COMPANION.Empty.Attacks"}}</p>{{/unless}}
+          <p class="mc-empty mc-search-empty" data-mc-search-empty="attacks" hidden>{{localize "MOBILE_COMPANION.Empty.Search"}}</p>
         </section>
       {{/if}}
 
@@ -155,6 +171,7 @@
             <article class="mc-list-row mc-inventory-row {{#if nested}}is-nested{{/if}}" data-mc-domain-row="inventory" data-search="{{name}} {{typeLabel}} {{container}}"><span class="mc-item-icon"><img src="{{image}}" alt=""></span><span class="mc-row-copy"><strong>{{name}}</strong><small>{{typeLabel}}{{#if container}} · {{container}}{{/if}}{{#if charges}} · {{charges}}{{/if}}</small></span><span class="mc-item-quantity">×{{quantity}}</span>{{#if usable}}<button class="mc-use-button" type="button" data-action="useItem" data-item-id="{{itemId}}">{{localize "MOBILE_COMPANION.Actions.Use"}}</button>{{/if}}</article>
           {{/each}}</section>{{/if}}
           {{#unless inventory.count}}<p class="mc-empty">{{localize "MOBILE_COMPANION.Empty.Inventory"}}</p>{{/unless}}
+          <p class="mc-empty mc-search-empty" data-mc-search-empty="inventory" hidden>{{localize "MOBILE_COMPANION.Empty.Search"}}</p>
         </section>
       {{/if}}
 
@@ -173,6 +190,7 @@
                 {{else}}<p class="mc-hidden-content"><i class="fa-solid fa-eye-slash"></i>{{localize "MOBILE_COMPANION.Chat.Hidden"}}</p>{{/if}}
               </article>
             {{/each}}
+            {{#unless chat.count}}<p class="mc-empty">{{localize "MOBILE_COMPANION.Empty.Chat"}}</p>{{/unless}}
           </div>
           <p class="mc-chat-readonly"><i class="fa-solid fa-lock"></i>{{localize "MOBILE_COMPANION.Chat.ReadOnly"}}</p>
         </section>

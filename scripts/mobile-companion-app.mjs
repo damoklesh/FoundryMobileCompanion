@@ -70,6 +70,13 @@ function filterRows(domain, rows, selected) {
   return rows;
 }
 
+function setBusy(target, busy) {
+  target.disabled = busy;
+  target.classList?.toggle?.("is-busy", busy);
+  if (busy) target.setAttribute?.("aria-busy", "true");
+  else target.removeAttribute?.("aria-busy");
+}
+
 export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     id: "mobile-companion",
@@ -84,6 +91,7 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
       setFilter: MobileCompanionApp.#onSetFilter,
       setSpellbook: MobileCompanionApp.#onSetSpellbook,
       toggleFavorite: MobileCompanionApp.#onToggleFavorite,
+      restActor: MobileCompanionApp.#onRestActor,
       useAttack: MobileCompanionApp.#onUseAttack,
       useItem: MobileCompanionApp.#onUseItem,
       useSpell: MobileCompanionApp.#onUseSpell
@@ -112,20 +120,24 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
     error = null,
     favoriteStore = null,
     rollResultOverlay = null,
-    actionFeedbackOverlay = null
+    actionFeedbackOverlay = null,
+    overlayDuration = 1800
   } = {}, options = {}) {
     super(options);
     this.#adapters = adapters ?? (adapter ? { summary: adapter } : {});
     this.#error = error;
     this.#favoriteStore = favoriteStore ?? new FavoriteStore();
     this.#rollResultOverlay = rollResultOverlay ?? new RollResultOverlay({
+      duration: overlayDuration,
       labels: {
         naturalRoll: game.i18n.localize("MOBILE_COMPANION.RollResult.NaturalRoll"),
         modifier: game.i18n.localize("MOBILE_COMPANION.RollResult.Modifier"),
         total: game.i18n.localize("MOBILE_COMPANION.RollResult.Total")
       }
     });
-    this.#actionFeedbackOverlay = actionFeedbackOverlay ?? new ActionFeedbackOverlay();
+    this.#actionFeedbackOverlay = actionFeedbackOverlay ?? new ActionFeedbackOverlay({
+      duration: overlayDuration
+    });
   }
 
   get actorId() {
@@ -269,25 +281,28 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
   #applySearch(domain, query) {
     const normalized = normalizedText(query);
     const root = this.element;
-    root?.querySelectorAll?.(`[data-mc-domain-row="${domain}"]`).forEach((row) => {
+    const rows = [...(root?.querySelectorAll?.(`[data-mc-domain-row="${domain}"]`) ?? [])];
+    rows.forEach((row) => {
       row.hidden = !normalizedText(row.dataset.search).includes(normalized);
     });
     root?.querySelectorAll?.(`[data-mc-domain-section="${domain}"]`).forEach((section) => {
       section.hidden = !section.querySelector(`[data-mc-domain-row="${domain}"]:not([hidden])`);
     });
+    const empty = root?.querySelector?.(`[data-mc-search-empty="${domain}"]`);
+    if (empty) empty.hidden = !normalized || rows.some((row) => !row.hidden);
   }
 
-  async onChatChanged() {
+  async onChatChanged({ isNew = false } = {}) {
     if (this.#activeTab === "chat") {
       const stream = this.element?.querySelector?.(".mc-chat-stream");
       if (stream) {
         this.#chatScrollTop = stream.scrollTop;
         this.#chatStickToBottom = stream.scrollHeight - stream.scrollTop - stream.clientHeight <= 80;
       }
-      if (!this.#chatStickToBottom) this.#unreadChat += 1;
+      if (isNew && !this.#chatStickToBottom) this.#unreadChat += 1;
       await this.render({ force: true });
     } else {
-      this.#unreadChat += 1;
+      if (isNew) this.#unreadChat += 1;
       await this.render({ force: true });
     }
   }
@@ -331,7 +346,7 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
 
   async #runRoll(target, operation) {
     if (!operation) return;
-    target.disabled = true;
+    setBusy(target, true);
     try {
       const result = await operation();
       if (result) this.#rollResultOverlay.show(result);
@@ -339,8 +354,25 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
       console.error("Mobile Companion | Error al realizar una tirada", error);
       ui.notifications.error(error.message);
     } finally {
-      target.disabled = false;
+      setBusy(target, false);
     }
+  }
+
+  static async #onRestActor(_event, target) {
+    const confirmed = await this.#confirmRest();
+    if (!confirmed) return;
+    await this.#runAction(target, () => this.#adapters.summary?.rest());
+  }
+
+  async #confirmRest() {
+    const DialogV2 = globalThis.foundry?.applications?.api?.DialogV2;
+    if (typeof DialogV2?.confirm !== "function") return true;
+    return Boolean(await DialogV2.confirm({
+      window: { title: game.i18n.localize("MOBILE_COMPANION.Rest.Title") },
+      content: `<p>${game.i18n.localize("MOBILE_COMPANION.Rest.Confirm")}</p>`,
+      modal: true,
+      rejectClose: false
+    }));
   }
 
   static async #onUseSpell(_event, target) {
@@ -356,7 +388,7 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
   }
 
   async #runAction(target, operation) {
-    target.disabled = true;
+    setBusy(target, true);
     try {
       const feedback = await operation();
       if (feedback) this.#actionFeedbackOverlay.show(feedback);
@@ -364,7 +396,7 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
       console.error("Mobile Companion | Error al ejecutar una acción", error);
       ui.notifications.error(error.message);
     } finally {
-      target.disabled = false;
+      setBusy(target, false);
     }
   }
 

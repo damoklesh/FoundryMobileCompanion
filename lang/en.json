@@ -2,12 +2,16 @@
   "MOBILE_COMPANION": {
     "Title": "Mobile Companion",
     "Actions": {
-      "AddFavorite": "Add to favorites", "Exit": "Exit forced mobile mode",
-      "RemoveFavorite": "Remove from favorites", "Roll": "Roll", "Use": "Use"
+      "AddFavorite": "Add to favorites", "Cast": "Cast", "Exit": "Exit forced mobile mode",
+      "RemoveFavorite": "Remove from favorites", "Rest": "Rest", "Roll": "Roll", "Use": "Use"
     },
     "Attacks": { "Special": "Special", "Weapon": "Weapon" },
     "Chat": { "Hidden": "Content hidden by Foundry", "ReadOnly": "Read-only chat; send messages from the Foundry interface." },
-    "Empty": { "Attacks": "This character has no usable attack actions.", "Inventory": "No items match this filter." },
+    "Empty": {
+      "Attacks": "This character has no usable attack actions.", "Chat": "No visible messages match this filter.",
+      "Inventory": "No items match this filter.", "Search": "No results match your search.",
+      "Skills": "No skills match this filter.", "Spells": "No prepared or available spells match this filter."
+    },
     "Errors": {
       "NoCharacter": "No character is assigned to your user. Ask the GM to assign one.",
       "NotOwner": "You do not have sufficient permission over the assigned character.",
@@ -17,6 +21,7 @@
     "Feedback": {
       "AttackUsed": "PF1 resolved the attack and published its message.",
       "ItemUsed": "PF1 resolved the item use.",
+      "RestCompleted": "PF1 completed the rest and restored the corresponding resources.",
       "SpellUsed": "PF1 resolved the spell and published its message."
     },
     "Filters": {
@@ -27,13 +32,17 @@
     "Identity": { "Level": "Level {level}" },
     "Inventory": { "Currency": "Currency", "Equipped": "Equipped", "Weight": "Load" },
     "RollResult": { "Modifier": "Modifier", "NaturalRoll": "D20", "Total": "Total" },
+    "Rest": {
+      "Confirm": "PF1 will apply a full 8-hour rest, restoring health and the corresponding daily uses. Continue?",
+      "Title": "Confirm rest"
+    },
     "Saves": { "Fortitude": "Fortitude", "Reflex": "Reflex", "Will": "Will" },
     "Search": {
       "Attacks": "Search attacks...", "Inventory": "Search inventory...",
       "Skills": "Search skills...", "Spells": "Search spells..."
     },
     "Sections": {
-      "AllSkills": "All skills", "Backpack": "Backpack & containers", "Equipped": "Equipped",
+      "AllSkills": "All skills", "Backpack": "Backpack & containers", "CharacterActions": "Character actions", "Equipped": "Equipped",
       "Favorites": "Favorites", "Filters": "Filters", "Navigation": "Navigation",
       "Saves": "Saving throws", "SpecialActions": "Special actions",
       "Vitals": "Defense and health", "WeaponAttacks": "Weapon attacks"
@@ -42,6 +51,10 @@
       "ForceMobile": {
         "Hint": "Open Mobile Companion even when the device does not match the automatic narrow touchscreen detection.",
         "Name": "Force mobile mode"
+      },
+      "OverlayDuration": {
+        "Hint": "How long roll results and action confirmations remain visible.",
+        "Name": "Feedback duration (ms)"
       }
     },
     "Skills": { "Ranks": "ranks", "TrainedOnly": "trained only" },
