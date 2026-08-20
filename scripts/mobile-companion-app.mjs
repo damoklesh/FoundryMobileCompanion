@@ -1,3 +1,5 @@
+import { RollResultOverlay } from "./roll-result-overlay.mjs";
+
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 function signed(value) {
@@ -47,11 +49,19 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
 
   #adapter;
   #error;
+  #rollResultOverlay;
 
-  constructor({ adapter = null, error = null } = {}, options = {}) {
+  constructor({ adapter = null, error = null, rollResultOverlay = null } = {}, options = {}) {
     super(options);
     this.#adapter = adapter;
     this.#error = error;
+    this.#rollResultOverlay = rollResultOverlay ?? new RollResultOverlay({
+      labels: {
+        naturalRoll: game.i18n.localize("MOBILE_COMPANION.RollResult.NaturalRoll"),
+        modifier: game.i18n.localize("MOBILE_COMPANION.RollResult.Modifier"),
+        total: game.i18n.localize("MOBILE_COMPANION.RollResult.Total")
+      }
+    });
   }
 
   get actorId() {
@@ -114,13 +124,19 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
 
     target.disabled = true;
     try {
-      await this.#adapter.rollSave(saveId);
+      const result = await this.#adapter.rollSave(saveId);
+      if (result) this.#rollResultOverlay.show(result);
     } catch (error) {
       console.error(`Mobile Companion | Error al tirar ${saveId}`, error);
       ui.notifications.error(error.message);
     } finally {
       target.disabled = false;
     }
+  }
+
+  _onClose(options) {
+    this.#rollResultOverlay.destroy();
+    return super._onClose(options);
   }
 
   static async #onExitMobile() {

@@ -45,9 +45,9 @@
           <section class="mc-saves">
             <div class="mc-section-title"><span></span><h2>Salvaciones</h2><span></span></div>
             <div class="mc-save-grid">
-              <button><span class="mc-save-label">Fortaleza</span><strong>+8</strong><small><i class="fa-solid fa-shield"></i></small></button>
-              <button><span class="mc-save-label">Reflejos</span><strong>+5</strong><small><i class="fa-solid fa-feather-pointed"></i></small></button>
-              <button><span class="mc-save-label">Voluntad</span><strong>+10</strong><small><i class="fa-solid fa-brain"></i></small></button>
+              <button data-preview-roll data-label="Fortaleza" data-modifier="8"><span class="mc-save-label">Fortaleza</span><strong>+8</strong><small><i class="fa-solid fa-shield"></i></small></button>
+              <button data-preview-roll data-label="Reflejos" data-modifier="5"><span class="mc-save-label">Reflejos</span><strong>+5</strong><small><i class="fa-solid fa-feather-pointed"></i></small></button>
+              <button data-preview-roll data-label="Voluntad" data-modifier="10"><span class="mc-save-label">Voluntad</span><strong>+10</strong><small><i class="fa-solid fa-brain"></i></small></button>
             </div>
           </section>
         </main>
@@ -63,5 +63,25 @@
       </div>
     </div>
   </section>
+  <script type="module">
+    import { RollResultOverlay } from "../scripts/roll-result-overlay.mjs";
+
+    const overlay = new RollResultOverlay({
+      labels: { naturalRoll: "D20", modifier: "Modificador", total: "Total" }
+    });
+
+    document.querySelectorAll("[data-preview-roll]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const naturalRoll = Math.floor(Math.random() * 20) + 1;
+        const modifier = Number(button.dataset.modifier);
+        overlay.show({
+          label: button.dataset.label,
+          naturalRoll,
+          modifier,
+          total: naturalRoll + modifier
+        });
+      });
+    });
+  </script>
 </body>
 </html>

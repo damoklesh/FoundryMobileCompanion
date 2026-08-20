@@ -1,4 +1,14 @@
 const SAVE_IDS = new Set(["fort", "ref", "will"]);
+const SAVE_LABELS = Object.freeze({
+  fort: ["MOBILE_COMPANION.Saves.Fortitude", "Fortitude"],
+  ref: ["MOBILE_COMPANION.Saves.Reflex", "Reflex"],
+  will: ["MOBILE_COMPANION.Saves.Will", "Will"]
+});
+
+function saveLabel(saveId) {
+  const [localizationKey, fallback] = SAVE_LABELS[saveId];
+  return globalThis.game?.i18n?.localize?.(localizationKey) ?? fallback;
+}
 
 /**
  * Frontera entre la UI de Mobile Companion y el modelo de datos de PF1.
@@ -62,6 +72,37 @@ export class PF1Adapter {
       throw new Error("El usuario actual no tiene permiso para usar este Actor.");
     }
 
-    return this.actor.rollSavingThrow(saveId, { skipDialog: true });
+    const result = await this.actor.rollSavingThrow(saveId, { skipDialog: true });
+    if (!result) return null;
+
+    return this.extractRollResult(result, saveId);
+  }
+
+  /**
+   * Convierte el ChatMessage devuelto por PF1 v11.11 en un modelo neutral.
+   * PF1 conserva la responsabilidad de evaluar la tirada y publicarla en chat.
+   */
+  extractRollResult(result, saveId) {
+    if (!SAVE_IDS.has(saveId)) {
+      throw new RangeError(`Salvación PF1 no válida: ${saveId}`);
+    }
+
+    const roll = result?.rolls?.[0];
+    const naturalRoll = Number(roll?.d20?.total);
+    const modifier = Number(roll?.bonus);
+    const total = Number(roll?.total);
+
+    if (!roll || ![naturalRoll, modifier, total].every(Number.isFinite)) {
+      throw new TypeError(
+        "PF1 no devolvió un ChatMessage con un D20RollPF evaluado en rolls[0]."
+      );
+    }
+
+    return {
+      label: saveLabel(saveId),
+      naturalRoll,
+      modifier,
+      total
+    };
   }
 }

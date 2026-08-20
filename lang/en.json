@@ -20,6 +20,11 @@
       "Reflex": "Reflex",
       "Will": "Will"
     },
+    "RollResult": {
+      "Modifier": "Modifier",
+      "NaturalRoll": "D20",
+      "Total": "Total"
+    },
     "Sections": {
       "Navigation": "Navigation",
       "Saves": "Saving throws",

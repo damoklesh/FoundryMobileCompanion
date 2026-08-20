@@ -32,7 +32,9 @@ function actorFixture(overrides = {}) {
         }
       }
     }),
-    rollSavingThrow: async (saveId, options) => ({ saveId, options }),
+    rollSavingThrow: async () => ({
+      rolls: [{ d20: { total: 14 }, bonus: 11, total: 25 }]
+    }),
     ...overrides
   };
 }
@@ -73,12 +75,60 @@ test("ignora clases raciales y míticas en la identidad visual", () => {
 });
 
 test("delega las salvaciones en ActorPF con skipDialog", async () => {
-  const result = await new PF1Adapter(actorFixture()).rollSave("fort");
+  let receivedSaveId;
+  let receivedOptions;
+  const actor = actorFixture({
+    rollSavingThrow: async (saveId, options) => {
+      receivedSaveId = saveId;
+      receivedOptions = options;
+      return { rolls: [{ d20: { total: 14 }, bonus: 11, total: 25 }] };
+    }
+  });
+  const result = await new PF1Adapter(actor).rollSave("fort");
 
   assert.deepEqual(result, {
-    saveId: "fort",
-    options: { skipDialog: true }
+    label: "Fortitude",
+    naturalRoll: 14,
+    modifier: 11,
+    total: 25
   });
+  assert.equal(receivedSaveId, "fort");
+  assert.deepEqual(receivedOptions, { skipDialog: true });
+});
+
+test("extrae el resultado evaluado para Reflejos y Voluntad", () => {
+  const adapter = new PF1Adapter(actorFixture());
+  const message = { rolls: [{ d20: { total: 17 }, bonus: -2, total: 15 }] };
+
+  assert.deepEqual(adapter.extractRollResult(message, "ref"), {
+    label: "Reflex",
+    naturalRoll: 17,
+    modifier: -2,
+    total: 15
+  });
+  assert.deepEqual(adapter.extractRollResult(message, "will"), {
+    label: "Will",
+    naturalRoll: 17,
+    modifier: -2,
+    total: 15
+  });
+});
+
+test("no crea feedback si PF1 cancela la tirada mediante un hook", async () => {
+  const adapter = new PF1Adapter(actorFixture({
+    rollSavingThrow: async () => undefined
+  }));
+
+  assert.equal(await adapter.rollSave("fort"), null);
+});
+
+test("rechaza resultados que no contienen el D20RollPF de PF1", () => {
+  const adapter = new PF1Adapter(actorFixture());
+
+  assert.throws(
+    () => adapter.extractRollResult({ rolls: [] }, "fort"),
+    /D20RollPF/
+  );
 });
 
 test("rechaza ids de salvación y actores sin ownership", async () => {

@@ -2,7 +2,7 @@
   "id": "mobile-companion",
   "title": "Mobile Companion",
   "description": "Interfaz móvil mínima para consultar un personaje PF1 y realizar tiradas de salvación.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "authors": [
     {
       "name": "Mobile Companion contributors"

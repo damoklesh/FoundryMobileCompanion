@@ -9,6 +9,7 @@ Módulo mini-POC para usar Pathfinder 1e desde un teléfono sin crear un cliente
 - Retrato, nombre, raza/clase/nivel, CA normal, HP actual/máximo y salvaciones PF1.
 - Tiradas de Fortaleza, Reflejos y Voluntad mediante `ActorPF.rollSavingThrow()`.
 - ChatMessage, roll mode, condiciones y notas gestionados por PF1, sin fórmulas reconstruidas.
+- Feedback local mediante `RollResultOverlay`, con d20 natural, modificador y total, sin alterar el layout.
 - Actualización de la pantalla mediante `updateActor`, sin polling ni copias persistidas.
 - Reacción a la reasignación o eliminación del personaje del usuario.
 - Pestaña Principal operativa y placeholders para Ataques, Inventario, Habilidades y Conjuros.
@@ -99,7 +100,8 @@ Mobile Companion nunca busca otro Actor ni eleva permisos: utiliza exclusivament
 2. Selecciona el mundo e inicia sesión con el usuario del jugador.
 3. Cuando el mundo termine de cargar, Mobile Companion se abrirá automáticamente si detecta una pantalla táctil estrecha.
 4. Comprueba nombre, retrato, CA, vida y las tres salvaciones.
-5. Toca cada salvación y verifica desde otro cliente que la tirada aparece en el chat normal de Foundry.
+5. Toca cada salvación y comprueba que el overlay temporal muestra el d20 natural, el modificador y el total.
+6. Verifica desde otro cliente que la misma tirada aparece en el chat normal de Foundry.
 
 El acceso remoto, HTTPS, certificados y red deben estar configurados previamente para Foundry; este módulo no abre puertos ni crea endpoints.
 
@@ -133,8 +135,9 @@ La validación comprueba el manifiesto y sus recursos. Las pruebas unitarias cub
 
 1. Confirmar las rutas con un Actor real en PF1 v11.11.
 2. Tirar `fort`, `ref` y `will` desde el móvil y comprobar sus ChatMessage.
-3. Cambiar los HP desde el GM y verificar la actualización sin recarga manual.
-4. Reasignar el personaje y verificar que la pantalla cambia de Actor.
-5. Probar una sesión corta mediante el acceso remoto real de la mesa.
+3. Confirmar que cada salvación muestra el overlay correcto y que desaparece automáticamente sin mover la ficha.
+4. Cambiar los HP desde el GM y verificar la actualización sin recarga manual.
+5. Reasignar el personaje y verificar que la pantalla cambia de Actor.
+6. Probar una sesión corta mediante el acceso remoto real de la mesa.
 
 Si PF1 cambia su modelo interno, las rutas deben ajustarse únicamente en `scripts/pf1-adapter.mjs`. La aplicación y la plantilla no acceden directamente a `actor.system`.

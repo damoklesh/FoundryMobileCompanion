@@ -20,6 +20,11 @@
       "Reflex": "Reflejos",
       "Will": "Voluntad"
     },
+    "RollResult": {
+      "Modifier": "Modificador",
+      "NaturalRoll": "D20",
+      "Total": "Total"
+    },
     "Sections": {
       "Navigation": "Navegación",
       "Saves": "Salvaciones",
