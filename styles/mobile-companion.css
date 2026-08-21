@@ -2258,6 +2258,16 @@ body.mobile-companion-mode.mc-combat-mode .mobile-companion {
 .mc-portrait-frame.is-portrait-fatigue { filter: saturate(0.72) brightness(0.86); }
 .mc-portrait-frame.is-portrait-unconscious { filter: grayscale(0.55) brightness(0.7); }
 .mc-portrait-frame.is-portrait-dead { filter: grayscale(0.95) brightness(0.5); border-color: #765d59; }
+.mc-map-token-portrait[data-targeted="true"] { outline: 3px solid #f0c86f; outline-offset: 3px; box-shadow: 0 0 0 5px rgba(181, 48, 35, 0.78), 0 0 14px rgba(240, 200, 111, 0.75); }
+.mc-map-token-portrait[role="button"] { cursor: crosshair; }
+.mc-target-menu { position: fixed; z-index: 10020; right: 10px; bottom: 84px; left: 10px; padding: 12px; color: #e6ce9b; border: 1px solid #a96a34; border-radius: 6px; background: rgba(24, 13, 9, 0.97); box-shadow: 0 10px 28px #0009; }
+.mc-target-menu header { display: flex; align-items: center; justify-content: space-between; }
+.mc-target-menu header button { color: #e6ce9b; border: 0; background: transparent; font-size: 1.1rem; }
+.mc-target-menu p { margin: 8px 0 4px; color: #d7b57a; }
+.mc-target-menu-image { width: 32px; height: 32px; margin-right: 8px; vertical-align: middle; object-fit: cover; border-radius: 50%; }
+.mc-target-menu h4 { margin: 9px 0 4px; color: #bb8242; text-transform: uppercase; }
+.mc-target-menu-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.mc-target-menu-actions button { min-height: 34px; color: #ead5a8; border: 1px solid #795327; background: #24160e; }
 .mc-combat-dock > i { color: #d67954; font-size: 0.9rem; }
 .mc-combat-dock span { display: flex; flex: 1; align-items: baseline; gap: 8px; min-width: 0; }
 .mc-combat-dock small { color: #b89b70; font-size: 0.7rem; }

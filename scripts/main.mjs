@@ -17,6 +17,7 @@ import { CombatCueService } from "./combat-cue-service.mjs";
 import { CombatTurnOverlay } from "./combat-turn-overlay.mjs";
 import { PortraitStateService, normalizePortraitThresholds } from "./portrait-state-service.mjs";
 import { PortraitVariantResolver } from "./portrait-variant-resolver.mjs";
+import { FoundryTokenTargetingService } from "./foundry-token-targeting-service.mjs";
 
 const MODULE_ID = "mobile-companion";
 const MOBILE_QUERY = "(max-width: 900px) and (pointer: coarse)";
@@ -109,6 +110,12 @@ Hooks.once("init", () => {
     scope: "client", config: true, type: Boolean, default: false,
     onChange: () => mobileApp?.render({ force: true })
   });
+  game.settings.register(MODULE_ID, "enableTacticalTargeting", {
+    name: "MOBILE_COMPANION.Settings.EnableTacticalTargeting.Name",
+    hint: "MOBILE_COMPANION.Settings.EnableTacticalTargeting.Hint",
+    scope: "client", config: true, type: Boolean, default: true,
+    onChange: () => mobileApp?.onTacticalMapChanged()
+  });
   game.settings.register(MODULE_ID, "portraitWoundedThreshold", {
     name: "MOBILE_COMPANION.Settings.PortraitWoundedThreshold.Name",
     hint: "MOBILE_COMPANION.Settings.PortraitWoundedThreshold.Hint",
@@ -192,6 +199,7 @@ Hooks.on("combatRound", () => mobileApp?.onCombatChanged());
 Hooks.on("createWall", () => mobileApp?.onTacticalMapChanged());
 Hooks.on("updateWall", () => mobileApp?.onTacticalMapChanged());
 Hooks.on("deleteWall", () => mobileApp?.onTacticalMapChanged());
+Hooks.on("targetToken", () => mobileApp?.onTacticalMapChanged());
 
 function onMediaChange() {
   if (game.settings.get(MODULE_ID, "forceMobile")) return;
@@ -247,6 +255,8 @@ async function syncMobileMode({ notify = false } = {}) {
       enableHaptics: () => game.settings.get(MODULE_ID, "enableCombatHaptics"),
       enableOverlay: () => game.settings.get(MODULE_ID, "enableCombatTurnOverlay")
     });
+    const targetingService = game.settings.get(MODULE_ID, "enableTacticalTargeting")
+      ? new FoundryTokenTargetingService({ gameRef: game }) : null;
     appOptions = {
       overlayDuration: game.settings.get(MODULE_ID, "overlayDuration"),
       shakeToRollService,
@@ -274,9 +284,11 @@ async function syncMobileMode({ notify = false } = {}) {
         }),
         map: new FoundryTacticalMapAdapter(actor, {
           backgroundEnabled: () => game.settings.get(MODULE_ID, "showMapBackground"),
-          geometryEnabled: () => game.settings.get(MODULE_ID, "showMapGeometry")
+          geometryEnabled: () => game.settings.get(MODULE_ID, "showMapGeometry"),
+          targetingService
         })
-      }
+      },
+      targetingService
     };
   }
 

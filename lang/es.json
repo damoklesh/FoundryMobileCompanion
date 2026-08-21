@@ -17,6 +17,7 @@
     },
     "Attacks": { "Melee": "Cuerpo a cuerpo", "Ranged": "A distancia" },
     "Combat": { "InCombat": "En combate", "Round": "Ronda {round}", "UpNext": "Eres el siguiente", "GetReady": "Prepárate", "YourTurn": "Tu turno", "EndTurn": "Finalizar turno", "Ended": "Combate terminado", "EndTurnError": "No se pudo finalizar tu turno." },
+    "TacticalTargeting": { "Target": "Seleccionar objetivo", "Untarget": "Quitar objetivo", "Targeted": "Objetivo seleccionado", "Actions": "Acciones", "Attacks": "Ataques", "Spells": "Conjuros", "NoActions": "No hay acciones disponibles.", "TargetUnavailable": "Este objetivo ya no está disponible.", "TargetingUnsupported": "El targeting nativo no está disponible con el canvas desactivado.", "ExecuteError": "No se pudo ejecutar la acción contextual." },
     "Chat": {
       "Attack": "Ataque",
       "Damage": "Daño",

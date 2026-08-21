@@ -179,10 +179,10 @@
                 {{#each map.rows}}
                   <span class="mc-grid-row" aria-hidden="true">{{label}}</span>
                   {{#each cells}}
-                    <button type="button" class="mc-map-cell {{#if current}}is-current{{/if}} {{#if selected}}is-selected{{/if}} {{#if token}}has-token{{/if}}" role="gridcell" data-action="selectMapCell" data-map-row="{{i}}" data-map-column="{{j}}" aria-label="{{label}}{{#if token}}, {{token.name}}{{/if}}" {{#unless selectable}}disabled{{/unless}}>
+                    <button type="button" class="mc-map-cell {{#if current}}is-current{{/if}} {{#if selected}}is-selected{{/if}} {{#if token}}has-token{{/if}}" role="gridcell" data-action="selectMapCell" data-map-row="{{i}}" data-map-column="{{j}}" aria-label="{{label}}{{#if token}}, {{token.name}}{{/if}}" {{#unless selectable}}{{#unless token}}disabled{{/unless}}{{/unless}}>
                       {{#if token}}
                         <span class="mc-map-token {{token.relationClass}}" data-relation="{{token.relation}}" title="{{token.name}} · {{token.label}}">
-                          <span class="mc-map-token-portrait"><img src="{{token.img}}" alt=""></span>
+                          <span class="mc-map-token-portrait" data-action="toggleTarget" data-token-id="{{token.id}}" data-targeted="{{token.targeted}}" role="button" tabindex="0" aria-label="{{token.name}}"><img src="{{token.img}}" alt=""></span>
                           <i class="fa-solid {{token.relationIcon}}" aria-hidden="true"></i>
                         </span>
                       {{/if}}
@@ -365,6 +365,16 @@
       {{/if}}
     {{/if}}
   </main>
+
+  {{#if map.targetMenu}}
+    <div class="mc-target-menu" role="dialog" aria-modal="true" aria-label="{{localize "MOBILE_COMPANION.TacticalTargeting.Actions"}}">
+      <header><strong>{{localize "MOBILE_COMPANION.TacticalTargeting.Actions"}}</strong><button type="button" data-action="closeTargetMenu" aria-label="{{localize "MOBILE_COMPANION.Actions.Cancel"}}"><i class="fa-solid fa-xmark"></i></button></header>
+      <p><img class="mc-target-menu-image" src="{{map.targetMenu.img}}" alt="">{{map.targetMenu.name}}</p>
+      {{#if map.targetMenu.attacks.length}}<h4>{{localize "MOBILE_COMPANION.TacticalTargeting.Attacks"}}</h4><div class="mc-target-menu-actions">{{#each map.targetMenu.attacks}}<button type="button" data-action="useAttack" data-item-id="{{itemId}}" data-action-id="{{actionId}}">{{name}}</button>{{/each}}</div>{{/if}}
+      {{#if map.targetMenu.spells.length}}<h4>{{localize "MOBILE_COMPANION.TacticalTargeting.Spells"}}</h4><div class="mc-target-menu-actions">{{#each map.targetMenu.spells}}<button type="button" data-action="useSpell" data-item-id="{{itemId}}">{{name}}</button>{{/each}}</div>{{/if}}
+      {{#unless map.targetMenu.attacks.length}}{{#unless map.targetMenu.spells.length}}<small>{{localize "MOBILE_COMPANION.TacticalTargeting.NoActions"}}</small>{{/unless}}{{/unless}}
+    </div>
+  {{/if}}
 
   <nav class="mc-tabs" aria-label="{{localize "MOBILE_COMPANION.Sections.Navigation"}}">
     {{#each tabs}}

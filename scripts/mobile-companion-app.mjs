@@ -146,7 +146,10 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
       useAttack: MobileCompanionApp.#onUseAttack,
       useItem: MobileCompanionApp.#onUseItem,
       useSpell: MobileCompanionApp.#onUseSpell,
-      endCombatTurn: MobileCompanionApp.#onEndCombatTurn
+      endCombatTurn: MobileCompanionApp.#onEndCombatTurn,
+      toggleTarget: MobileCompanionApp.#onToggleTarget,
+      openTargetMenu: MobileCompanionApp.#onOpenTargetMenu,
+      closeTargetMenu: MobileCompanionApp.#onCloseTargetMenu
     }
   };
 
@@ -178,6 +181,7 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
   #combatCueService;
   #combatState = null;
   #portraitResolver;
+  #targetMenuToken = null;
 
   constructor({
     adapter = null,
@@ -379,6 +383,11 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
       movementMode: this.#mapMovementMode,
       selectedOffset: this.#mapSelectedOffset
     });
+    if (map && this.#targetMenuToken) {
+      const target = map.visibleTokens?.find((token) => token.id === this.#targetMenuToken);
+      if (target) map.targetMenu = { ...target, attacks: this.#adapters.attacks?.listAttacks?.() ?? [], spells: this.#adapters.spells?.listSpells?.() ?? [] };
+      else this.#targetMenuToken = null;
+    }
     return map ?? {
       available: false,
       code: "NoScene",
@@ -389,6 +398,12 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
   _onRender(context, options) {
     super._onRender?.(context, options);
     const root = this.element;
+    root?.querySelectorAll?.(".mc-map-token-portrait[data-token-id]").forEach((token) => {
+      let timer = null;
+      token.addEventListener("pointerdown", () => { timer = setTimeout(() => { timer = null; this.#targetMenuToken = token.dataset.tokenId; this.render({ force: true }); }, 500); });
+      token.addEventListener("pointerup", () => { if (timer) clearTimeout(timer); });
+      token.addEventListener("pointerleave", () => { if (timer) clearTimeout(timer); });
+    });
     root?.querySelectorAll?.("[data-mc-search]").forEach((input) => {
       input.addEventListener("input", () => this.#applySearch(input.dataset.mcSearch, input.value));
     });
@@ -739,6 +754,11 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
   }
 
   static async #onUseSpell(_event, target) {
+    if (this.#targetMenuToken) {
+      const targeting = this.#adapters.map?.targeting;
+      if (!targeting?.replaceWith?.(this.#targetMenuToken)) { ui.notifications.error(game.i18n.localize("MOBILE_COMPANION.TacticalTargeting.TargetUnavailable")); return; }
+      this.#targetMenuToken = null;
+    }
     await this.#runAction(target, () => this.#adapters.spells?.useSpell(target.dataset.itemId));
   }
 
@@ -747,6 +767,11 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
     if (!operation) return;
     setBusy(target, true);
     try {
+      if (this.#targetMenuToken) {
+        const targeting = this.#adapters.map?.targeting;
+        if (!targeting?.replaceWith?.(this.#targetMenuToken)) throw new Error(game.i18n.localize("MOBILE_COMPANION.TacticalTargeting.TargetUnavailable"));
+        this.#targetMenuToken = null;
+      }
       await operation.call(this.#adapters.attacks, {
         itemId: target.dataset.itemId,
         actionId: target.dataset.actionId
@@ -771,6 +796,28 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
       console.error("Mobile Companion | No se pudo finalizar el turno", error);
       ui.notifications.error(game.i18n.localize("MOBILE_COMPANION.Combat.EndTurnError"));
     } finally { setBusy(target, false); }
+  }
+
+  static async #onToggleTarget(event, target) {
+    event?.stopPropagation?.();
+    const service = this.#adapters.map?.targeting;
+    if (!service) return;
+    if (!service.supported?.()) {
+      ui.notifications.warn(game.i18n.localize("MOBILE_COMPANION.TacticalTargeting.TargetingUnsupported"));
+      return;
+    }
+    service.toggle(target.dataset.tokenId);
+    await this.onTacticalMapChanged();
+  }
+
+  static async #onOpenTargetMenu(_event, target) {
+    this.#targetMenuToken = target.dataset.tokenId ?? null;
+    await this.render({ force: true });
+  }
+
+  static async #onCloseTargetMenu() {
+    this.#targetMenuToken = null;
+    await this.render({ force: true });
   }
 
   async #runAction(target, operation) {

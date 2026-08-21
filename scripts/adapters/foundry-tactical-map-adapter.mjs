@@ -51,7 +51,8 @@ export class FoundryTacticalMapAdapter {
     geometryEnabled = null,
     visibilityPolicy = null,
     movementService = null,
-    geometryAdapter = null
+    geometryAdapter = null,
+    targetingService = null
   } = {}) {
     if (!actor) throw new TypeError("FoundryTacticalMapAdapter necesita el Actor asignado.");
     this.actor = actor;
@@ -64,6 +65,7 @@ export class FoundryTacticalMapAdapter {
     });
     this.movement = movementService ?? new TokenMovementService({ actor, user: gameRef?.user });
     this.geometry = geometryAdapter ?? new TacticalGeometryAdapter({ enabled: geometryEnabled ?? (() => false) });
+    this.targeting = targetingService;
   }
 
   currentScene() {
@@ -129,6 +131,8 @@ export class FoundryTacticalMapAdapter {
         && offset.j < viewport.columnEnd
       ));
 
+    const targetedIds = new Set(this.targeting?.getTargetTokenIds?.() ?? []);
+    for (const token of visibleTokens) token.targeted = targetedIds.has(token.id);
     const tokenByCell = new Map(
       visibleTokens.map((token) => [`${token.offset.i}:${token.offset.j}`, token])
     );
@@ -201,7 +205,8 @@ export class FoundryTacticalMapAdapter {
         selectedLabel: selected ? coordinates.label(selected) : "",
         distance,
         canConfirm: Boolean(selected && canMove && (selected.i !== ownOffset.i || selected.j !== ownOffset.j))
-      }
+      },
+      targeting: this.targeting?.getState?.() ?? { supported: false, native: false, targetTokenIds: [], primaryTokenId: null, unavailableReason: "canvas-unavailable" }
     };
   }
 

@@ -7,6 +7,7 @@
     },
     "Attacks": { "Melee": "Melee", "Ranged": "Ranged" },
     "Combat": { "InCombat": "In combat", "Round": "Round {round}", "UpNext": "You are next", "GetReady": "Get ready", "YourTurn": "Your turn", "EndTurn": "End turn", "Ended": "Combat ended", "EndTurnError": "Your turn could not be ended." },
+    "TacticalTargeting": { "Target": "Target", "Untarget": "Remove target", "Targeted": "Targeted", "Actions": "Actions", "Attacks": "Attacks", "Spells": "Spells", "NoActions": "No available actions.", "TargetUnavailable": "This target is no longer available.", "TargetingUnsupported": "Native targeting is unavailable while the canvas is disabled.", "ExecuteError": "The contextual action could not be executed." },
     "Chat": { "Attack": "Attack", "Damage": "Damage", "Hidden": "Content hidden by Foundry", "ReadOnly": "Read-only chat; send messages from the Foundry interface." },
     "Dice": {
       "Add": "Add", "Empty": "Select at least one die", "Eyebrow": "Free roll",
