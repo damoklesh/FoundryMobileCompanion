@@ -16,6 +16,7 @@
       "Use": "Usar"
     },
     "Attacks": { "Melee": "Cuerpo a cuerpo", "Ranged": "A distancia" },
+    "Portrait": { "ConfigTitle": "Retratos dinámicos", "Browse": "Examinar", "Normal": "Normal", "Wounded": "Herido", "Critical": "Crítico", "Fear": "Miedo", "Fatigue": "Fatiga", "Unconscious": "Inconsciente", "Dead": "Muerto" },
     "Combat": { "InCombat": "En combate", "Round": "Ronda {round}", "UpNext": "Eres el siguiente", "GetReady": "Prepárate", "YourTurn": "Tu turno", "EndTurn": "Finalizar turno", "Ended": "Combate terminado", "EndTurnError": "No se pudo finalizar tu turno." },
     "TacticalTargeting": { "Target": "Seleccionar objetivo", "Untarget": "Quitar objetivo", "Targeted": "Objetivo seleccionado", "Actions": "Acciones", "Attacks": "Ataques", "Spells": "Conjuros", "NoActions": "No hay acciones disponibles.", "TargetUnavailable": "Este objetivo ya no está disponible.", "TargetingUnsupported": "El targeting nativo no está disponible con el canvas desactivado.", "ExecuteError": "No se pudo ejecutar la acción contextual." },
     "Chat": {

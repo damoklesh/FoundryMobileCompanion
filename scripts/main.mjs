@@ -92,7 +92,7 @@ Hooks.once("init", () => {
     name: "MOBILE_COMPANION.Settings.EnableCombatMode.Name",
     hint: "MOBILE_COMPANION.Settings.EnableCombatMode.Hint",
     scope: "client", config: true, type: Boolean, default: true,
-    onChange: () => mobileApp?.onCombatChanged()
+    onChange: () => syncMobileMode()
   });
   game.settings.register(MODULE_ID, "enableCombatHaptics", {
     name: "MOBILE_COMPANION.Settings.EnableCombatHaptics.Name",
@@ -107,26 +107,26 @@ Hooks.once("init", () => {
   game.settings.register(MODULE_ID, "enableDynamicPortraitStates", {
     name: "MOBILE_COMPANION.Settings.EnableDynamicPortraitStates.Name",
     hint: "MOBILE_COMPANION.Settings.EnableDynamicPortraitStates.Hint",
-    scope: "client", config: true, type: Boolean, default: false,
-    onChange: () => mobileApp?.render({ force: true })
+    scope: "world", config: true, type: Boolean, default: false,
+    onChange: () => syncMobileMode()
   });
   game.settings.register(MODULE_ID, "enableTacticalTargeting", {
     name: "MOBILE_COMPANION.Settings.EnableTacticalTargeting.Name",
     hint: "MOBILE_COMPANION.Settings.EnableTacticalTargeting.Hint",
     scope: "client", config: true, type: Boolean, default: true,
-    onChange: () => mobileApp?.onTacticalMapChanged()
+    onChange: () => syncMobileMode()
   });
   game.settings.register(MODULE_ID, "portraitWoundedThreshold", {
     name: "MOBILE_COMPANION.Settings.PortraitWoundedThreshold.Name",
     hint: "MOBILE_COMPANION.Settings.PortraitWoundedThreshold.Hint",
-    scope: "client", config: true, type: Number, default: 0.5,
-    range: { min: 0.01, max: 0.99, step: 0.01 }, onChange: () => mobileApp?.render({ force: true })
+    scope: "world", config: true, type: Number, default: 0.5,
+    range: { min: 0.01, max: 0.99, step: 0.01 }, onChange: () => syncMobileMode()
   });
   game.settings.register(MODULE_ID, "portraitCriticalThreshold", {
     name: "MOBILE_COMPANION.Settings.PortraitCriticalThreshold.Name",
     hint: "MOBILE_COMPANION.Settings.PortraitCriticalThreshold.Hint",
-    scope: "client", config: true, type: Number, default: 0.2,
-    range: { min: 0.01, max: 0.98, step: 0.01 }, onChange: () => mobileApp?.render({ force: true })
+    scope: "world", config: true, type: Number, default: 0.2,
+    range: { min: 0.01, max: 0.98, step: 0.01 }, onChange: () => syncMobileMode()
   });
 
   game.settings.register(MODULE_ID, "showMapBackground", {

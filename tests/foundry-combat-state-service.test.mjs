@@ -42,3 +42,11 @@ test("endOwnTurn valida estado fresco y avanza una sola vez", async () => {
   await assert.rejects(() => service.endOwnTurn());
   assert.equal(combat.advanced, 1);
 });
+
+test("canEndTurn usa canUserModify(user, action) y no invierte argumentos", () => {
+  const { combat, service } = fixture({ current: "c3", canModify: false });
+  const calls = [];
+  combat.canUserModify = (...args) => { calls.push(args); return true; };
+  assert.equal(service.getState().canEndTurn, true);
+  assert.deepEqual(calls[0], [service.user, "update"]);
+});

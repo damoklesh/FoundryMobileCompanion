@@ -7,7 +7,7 @@
     <i class="fa-solid fa-display" aria-hidden="true"></i>
   </button>
 
-  {{#if combat}}{{#if combat.appMode}}
+  {{#if combat}}{{#if combat.activeMode}}
     <section class="mc-combat-dock" data-phase="{{combat.phase}}" aria-live="polite">
       <i class="fa-solid {{#if combat.canEndTurn}}fa-bolt{{else}}fa-shield-halved{{/if}}" aria-hidden="true"></i>
       <span><strong>{{combat.phaseLabel}}</strong>{{#if combat.round}}<small>{{localize "MOBILE_COMPANION.Combat.Round" round=combat.round}}</small>{{/if}}</span>
@@ -42,6 +42,7 @@
             <h1 id="mc-character-name">{{actor.name}}</h1>
             {{#if actor.identityLabel}}<p><span></span>{{actor.identityLabel}}<span></span></p>{{/if}}
           </div>
+          {{#if canConfigurePortrait}}<button type="button" class="mc-portrait-config" data-action="openPortraitConfig" aria-label="{{localize "MOBILE_COMPANION.Portrait.ConfigTitle"}}"><i class="fa-solid fa-image"></i></button>{{/if}}
         </header>
 
         <section class="mc-vitals" aria-label="{{localize "MOBILE_COMPANION.Sections.Vitals"}}">
@@ -182,7 +183,7 @@
                     <button type="button" class="mc-map-cell {{#if current}}is-current{{/if}} {{#if selected}}is-selected{{/if}} {{#if token}}has-token{{/if}}" role="gridcell" data-action="selectMapCell" data-map-row="{{i}}" data-map-column="{{j}}" aria-label="{{label}}{{#if token}}, {{token.name}}{{/if}}" {{#unless selectable}}{{#unless token}}disabled{{/unless}}{{/unless}}>
                       {{#if token}}
                         <span class="mc-map-token {{token.relationClass}}" data-relation="{{token.relation}}" title="{{token.name}} · {{token.label}}">
-                          <span class="mc-map-token-portrait" data-action="toggleTarget" data-token-id="{{token.id}}" data-targeted="{{token.targeted}}" role="button" tabindex="0" aria-label="{{token.name}}"><img src="{{token.img}}" alt=""></span>
+                          <span class="mc-map-token-portrait" data-token-id="{{token.id}}" data-targeted="{{token.targeted}}" aria-label="{{token.name}}"><img src="{{token.img}}" alt=""></span>
                           <i class="fa-solid {{token.relationIcon}}" aria-hidden="true"></i>
                         </span>
                       {{/if}}
@@ -373,6 +374,14 @@
       {{#if map.targetMenu.attacks.length}}<h4>{{localize "MOBILE_COMPANION.TacticalTargeting.Attacks"}}</h4><div class="mc-target-menu-actions">{{#each map.targetMenu.attacks}}<button type="button" data-action="useAttack" data-item-id="{{itemId}}" data-action-id="{{actionId}}">{{name}}</button>{{/each}}</div>{{/if}}
       {{#if map.targetMenu.spells.length}}<h4>{{localize "MOBILE_COMPANION.TacticalTargeting.Spells"}}</h4><div class="mc-target-menu-actions">{{#each map.targetMenu.spells}}<button type="button" data-action="useSpell" data-item-id="{{itemId}}">{{name}}</button>{{/each}}</div>{{/if}}
       {{#unless map.targetMenu.attacks.length}}{{#unless map.targetMenu.spells.length}}<small>{{localize "MOBILE_COMPANION.TacticalTargeting.NoActions"}}</small>{{/unless}}{{/unless}}
+    </div>
+  {{/if}}
+
+  {{#if portraitConfig}}
+    <div class="mc-portrait-config-dialog" role="dialog" aria-modal="true" aria-labelledby="mc-portrait-config-title">
+      <section><header><h2 id="mc-portrait-config-title">{{localize "MOBILE_COMPANION.Portrait.ConfigTitle"}} — {{portraitConfig.actorName}}</h2><button type="button" data-action="closePortraitConfig"><i class="fa-solid fa-xmark"></i></button></header>
+      {{#each portraitConfig.states}}<label><span>{{label}}</span><input data-portrait-state="{{state}}" value="{{value}}"><button type="button" data-action="browsePortrait" data-state="{{state}}">{{localize "MOBILE_COMPANION.Portrait.Browse"}}</button></label>{{/each}}
+      <footer><button type="button" data-action="closePortraitConfig">{{localize "MOBILE_COMPANION.Actions.Cancel"}}</button><button type="button" data-action="savePortraitConfig">{{localize "MOBILE_COMPANION.Actions.Save"}}</button></footer></section>
     </div>
   {{/if}}
 

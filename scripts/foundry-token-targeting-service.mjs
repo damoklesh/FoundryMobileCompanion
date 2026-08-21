@@ -8,7 +8,6 @@ function values(collection) {
 export class FoundryTokenTargetingService {
   constructor({ gameRef = globalThis.game, sceneProvider = null, hooksRef = globalThis.Hooks } = {}) {
     this.game = gameRef; this.sceneProvider = sceneProvider ?? (() => this.game?.scenes?.current ?? this.game?.scenes?.active); this.hooks = hooksRef; this.listeners = new Set();
-    this.unsubscribeHook = this.hooks?.on?.("targetToken", () => this.#notify());
   }
   scene() { return this.sceneProvider?.() ?? null; }
   supported() { return Boolean(this.game?.canvas?.ready && this.game?.user?.targets); }
@@ -24,5 +23,5 @@ export class FoundryTokenTargetingService {
   clear() { for (const id of this.getTargetTokenIds()) this.release(id); }
   subscribe(callback) { this.listeners.add(callback); return () => this.listeners.delete(callback); }
   #notify() { const state = this.getState(); for (const callback of this.listeners) callback(state); }
-  destroy() { this.listeners.clear(); this.unsubscribeHook?.(); }
+  destroy() { this.listeners.clear(); }
 }

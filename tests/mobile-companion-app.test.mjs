@@ -82,6 +82,11 @@ test("prepara CombatState sin acceder a result antes de inicializarlo", async ()
   assert.equal(context.combat.round, 1);
 });
 
+test("no crea Combat Dock cuando CombatState es normal", async () => {
+  const app = new MobileCompanionApp({ adapter: adapterFixture(), combatService: { getState: () => ({ appMode: "normal", phase: "normal" }) } });
+  assert.equal((await app._prepareContext({})).combat, undefined);
+});
+
 test("abre el editor de vida y delega el nuevo valor entero al adaptador", async () => {
   const updates = [];
   const adapter = adapterFixture();

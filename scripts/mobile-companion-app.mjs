@@ -149,7 +149,11 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
       endCombatTurn: MobileCompanionApp.#onEndCombatTurn,
       toggleTarget: MobileCompanionApp.#onToggleTarget,
       openTargetMenu: MobileCompanionApp.#onOpenTargetMenu,
-      closeTargetMenu: MobileCompanionApp.#onCloseTargetMenu
+      closeTargetMenu: MobileCompanionApp.#onCloseTargetMenu,
+      openPortraitConfig: MobileCompanionApp.#onOpenPortraitConfig,
+      closePortraitConfig: MobileCompanionApp.#onClosePortraitConfig,
+      savePortraitConfig: MobileCompanionApp.#onSavePortraitConfig,
+      browsePortrait: MobileCompanionApp.#onBrowsePortrait
     }
   };
 
@@ -182,6 +186,7 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
   #combatState = null;
   #portraitResolver;
   #targetMenuToken = null;
+  #portraitConfigOpen = false;
 
   constructor({
     adapter = null,
@@ -278,17 +283,20 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
         actor,
         canRoll: Boolean(this.#adapters.summary.actor.isOwner),
         canEditActor: Boolean(this.#adapters.summary.actor.isOwner),
+        canConfigurePortrait: Boolean(this.#portraitResolver && this.#adapters.summary.actor.isOwner),
         tabs,
         view,
         sectionTitle: game.i18n.localize(`MOBILE_COMPANION.Tabs.${this.#activeTab[0].toUpperCase()}${this.#activeTab.slice(1)}`)
       };
-      if (nextCombatState) {
+      if (nextCombatState?.appMode === "combat") {
         result.combat = {
           ...nextCombatState,
+          activeMode: true,
           cssClass: nextCombatState.appMode === "combat" ? `is-combat is-combat-${nextCombatState.phase}` : "",
           phaseLabel: game.i18n.localize(nextCombatState.phase === "activeTurn" ? "MOBILE_COMPANION.Combat.YourTurn" : nextCombatState.phase === "upNext" ? "MOBILE_COMPANION.Combat.UpNext" : "MOBILE_COMPANION.Combat.InCombat")
         };
       }
+      if (this.#portraitConfigOpen) result.portraitConfig = this.#portraitConfigContext();
       if (view.main && this.#shakeToRollService) result.shake = shakeContext(this.#shakeToRollService);
       if (this.#diceBuilderOpen) result.diceBuilder = this.#diceContext();
       if (this.#healthEditorOpen) result.healthEditor = { value: summary.hp.value, max: summary.hp.max };
@@ -384,7 +392,13 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
     });
     if (map && this.#targetMenuToken) {
       const target = map.visibleTokens?.find((token) => token.id === this.#targetMenuToken);
-      if (target) map.targetMenu = { ...target, attacks: this.#adapters.attacks?.listAttacks?.() ?? [], spells: this.#adapters.spells?.listSpells?.() ?? [] };
+      if (target) {
+        map.targetMenu = {
+          ...target,
+          attacks: (this.#adapters.attacks?.listAttacks?.() ?? []).filter((action) => action.usable !== false),
+          spells: (this.#adapters.spells?.listSpells?.() ?? []).filter((spell) => spell.castable !== false)
+        };
+      }
       else this.#targetMenuToken = null;
     }
     return map ?? {
@@ -394,14 +408,33 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
     };
   }
 
+  #portraitConfigContext() {
+    const actor = this.#adapters.summary?.actor;
+    const variants = actor?.flags?.["mobile-companion"]?.portraitVariants ?? {};
+    return { actorName: actor?.name ?? "", editable: Boolean(actor?.isOwner), states: ["normal", "wounded", "critical", "fear", "fatigue", "unconscious", "dead"].map((state) => ({ state, label: game.i18n.localize(`MOBILE_COMPANION.Portrait.${state[0].toUpperCase()}${state.slice(1)}`), value: variants[state] ?? "" })) };
+  }
+
   _onRender(context, options) {
     super._onRender?.(context, options);
     const root = this.element;
     root?.querySelectorAll?.(".mc-map-token-portrait[data-token-id]").forEach((token) => {
-      let timer = null;
-      token.addEventListener("pointerdown", () => { timer = setTimeout(() => { timer = null; this.#targetMenuToken = token.dataset.tokenId; this.render({ force: true }); }, 500); });
-      token.addEventListener("pointerup", () => { if (timer) clearTimeout(timer); });
-      token.addEventListener("pointerleave", () => { if (timer) clearTimeout(timer); });
+      if (token.closest?.(".mc-map-token.is-self")) return;
+      let timer = null; let consumed = false; let startX = 0; let startY = 0;
+      const cancel = () => { if (timer) clearTimeout(timer); timer = null; };
+      token.addEventListener("pointerdown", (event) => {
+        consumed = false; startX = event.clientX; startY = event.clientY;
+        timer = setTimeout(() => { timer = null; consumed = true; this.#targetMenuToken = token.dataset.tokenId; this.render({ force: true }); }, 500);
+      });
+      token.addEventListener("pointermove", (event) => { if (Math.hypot(event.clientX - startX, event.clientY - startY) > 10) cancel(); });
+      token.addEventListener("pointercancel", cancel);
+      token.addEventListener("pointerleave", cancel);
+      token.addEventListener("pointerup", cancel);
+      token.addEventListener("click", (event) => {
+        event.preventDefault(); event.stopPropagation();
+        if (consumed) { consumed = false; return; }
+        const targeting = this.#adapters.map?.targeting;
+        if (targeting?.supported?.()) { targeting.toggle(token.dataset.tokenId); this.onTacticalMapChanged(); }
+      });
     });
     root?.querySelectorAll?.("[data-mc-search]").forEach((input) => {
       input.addEventListener("input", () => this.#applySearch(input.dataset.mcSearch, input.value));
@@ -504,6 +537,7 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
     const tabId = target.dataset.tabId;
     if (!TAB_DEFINITIONS.some(([id]) => id === tabId)) return;
     this.#activeTab = tabId;
+    if (tabId !== "map") this.#targetMenuToken = null;
     if (tabId !== "map") {
       this.#mapMovementMode = false;
       this.#mapSelectedOffset = null;
@@ -819,6 +853,24 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
     await this.render({ force: true });
   }
 
+  static async #onOpenPortraitConfig() { if (this.#adapters.summary?.actor?.isOwner) { this.#portraitConfigOpen = true; await this.render({ force: true }); } }
+  static async #onClosePortraitConfig() { this.#portraitConfigOpen = false; await this.render({ force: true }); }
+  static async #onSavePortraitConfig() {
+    const actor = this.#adapters.summary?.actor;
+    if (!actor?.isOwner || !actor.update) return;
+    const variants = {};
+    this.element?.querySelectorAll?.("[data-portrait-state]")?.forEach((input) => { if (input.value.trim()) variants[input.dataset.portraitState] = input.value.trim(); });
+    await actor.update({ "flags.mobile-companion.portraitVariants": variants });
+    this.#portraitConfigOpen = false;
+    await this.render({ force: true });
+  }
+  static async #onBrowsePortrait(_event, target) {
+    const FilePicker = globalThis.FilePicker;
+    if (typeof FilePicker !== "function") return;
+    const input = this.element?.querySelector?.(`[data-portrait-state="${target.dataset.state}"]`);
+    new FilePicker({ type: "image", current: input?.value ?? "", callback: (path) => { if (input) input.value = path; } }).render(true);
+  }
+
   async #runAction(target, operation) {
     setBusy(target, true);
     try {
@@ -839,6 +891,7 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
     this.#actionFeedbackOverlay.destroy();
     this.#genericRollOverlay.destroy();
     this.#combatCueService?.destroy?.();
+    this.#adapters.map?.targeting?.destroy?.();
     return super._onClose(options);
   }
 

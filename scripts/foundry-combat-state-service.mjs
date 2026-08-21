@@ -52,7 +52,7 @@ export class FoundryCombatStateService {
     const cueKey = [combatId, round, turnIndex, phase].join(":");
     const currentOwn = own.some((entry) => entry.id === combat?.combatant?.id);
     const canEndTurn = Boolean(relevant && currentOwn && typeof combat?.nextTurn === "function" && (
-      combat.isOwner === true || combat.canUserModify?.("update", this.user) !== false
+      combat.isOwner === true || combat.canUserModify?.(this.user, "update") === true
     ));
     return {
       active,

@@ -5,18 +5,20 @@
   "type": "module",
   "scripts": {
     "test": "npm run test:unit && npm run test:e2e",
+    "lint": "eslint .",
     "test:unit": "node --test tests/*.test.mjs",
     "test:e2e": "playwright test",
     "test:e2e:update": "playwright test --update-snapshots",
     "test:e2e:report": "playwright show-report",
     "validate": "node tools/validate-project.mjs",
-    "check": "npm run validate && npm test"
+    "check": "npm run validate && npm run lint && npm test"
   },
   "engines": {
     "node": ">=20"
   },
   "devDependencies": {
     "@fortawesome/fontawesome-free": "^7.3.1",
-    "@playwright/test": "^1.62.1"
+    "@playwright/test": "^1.62.1",
+    "eslint": "^10.9.0"
   }
 }

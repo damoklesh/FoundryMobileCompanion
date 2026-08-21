@@ -1,0 +1,50 @@
+Sí. He revisado el master actual (fec9934, Feature 05 tactical targeting) y especialmente los tres commits hechos desde el último baseline estable d087fe0. Hay varios fallos del estilo “implementación plausible a primera vista, pero falta una comprobación/orden/lifecycle”. Algunos son bastante importantes.
+
+🔴 CRÍTICO — result usado antes de declararse. Es el que acabamos de encontrar: _prepareContext() hace result.combat = ... antes de const result = {...}. Es el causante directo de tu pantalla roja.
+🔴 ALTO — Después de arreglar lo anterior, el Combat Dock probablemente aparecerá incluso fuera de combate. FoundryCombatStateService.getState() siempre devuelve un objeto y cuando no hay combate relevante devuelve appMode: "normal". Luego _prepareContext() mete result.combat simplemente si existe nextCombatState. Y el template hace {{#if combat.appMode}}: "normal" es un string truthy, por lo que el dock se renderizaría igualmente y el fallback de etiqueta acabaría mostrando “En combate”. La condición debería ser algo del tipo nextCombatState?.appMode === "combat".
+
+🔴 ALTO — canUserModify tiene los argumentos intercambiados en Combat Mode. Actualmente hay:
+
+combat.canUserModify?.("update", this.user)
+
+pero Foundry V13 define canUserModify(user, action, data?). El propio código antiguo del módulo lo usa correctamente para movimiento:
+
+token.canUserModify(this.user, "update")
+
+Esto puede romper la autorización de Finalizar turno para usuarios que no sean owner del Combat. Los tests no lo ven porque el fixture pone combat.isOwner = true.
+
+🔴 ALTO — Las nuevas settings ON/OFF no activan ni desactivan realmente sus features en runtime. En main.mjs, Combat, Dynamic Portraits y Tactical Targeting se construyen condicionalmente una sola vez al crear la app. Pero sus onChange hacen solo render() / onCombatChanged() / onTacticalMapChanged(). Ejemplo: arrancas con Dynamic Portraits OFF → portraitResolver = null; activas la setting → hace render, pero sigue siendo null. Y al revés: arrancas ON → la desactivas → el resolver sigue inyectado. Lo mismo ocurre con targeting y Combat Mode. Estas settings necesitan reconstruir/rebindear servicios —por ejemplo vía syncMobileMode()— o los servicios deben existir siempre y consultar dinámicamente la setting.
+
+🔴 ALTO/MEDIO — El lifecycle de FoundryTokenTargetingService está roto. Hace:
+
+this.unsubscribeHook = Hooks.on("targetToken", ...)
+
+y luego:
+
+this.unsubscribeHook?.();
+
+Pero Hooks.on() devuelve un número ID, no una función; la desregistración correcta es Hooks.off(hook, id). Además, MobileCompanionApp._onClose() nunca destruye el targeting service. Si reconstruyes la app varias veces, puedes acumular listeners. Y main.mjs ya tiene además otro Hooks.on("targetToken"... ), así que ahora mismo hay dos vías observando el mismo evento.
+
+🟠 IMPORTANTE — Los defaults de Tactical Targeting y Lightweight Mode se contradicen. lightweightMode es default:true, por lo que en móvil acaba en core.noCanvas=true. Pero enableTacticalTargeting también es default:true. El targeting implementado necesita Canvas/token placeables para hacer Token#setTarget. Así que con la configuración por defecto tenemos básicamente:
+
+Tactical Targeting = ON
+Canvas = OFF
+          ↓
+targeting nativo imposible
+
+No es necesariamente un bug técnico —la implementación hace fail-safe—, pero sí un bug de producto/configuración. Habría que decidir: o targeting exige Lightweight OFF, o al activarlo propone desactivar Lightweight/reload, o targeting viene OFF por defecto.
+
+🟠 MEDIO — El menú contextual permite pulsar acciones que la UI normal considera no utilizables. En las tabs normales, spells respetan castable y ataques usable. En cambio, en el menú de long-press se crean todos los botones sin disabled:
+
+<button data-action="useAttack">...</button>
+<button data-action="useSpell">...</button>
+
+Por ejemplo, un spell sin usos puede aparecer como lanzable desde el mapa aunque en Spells esté desactivado. La API nativa puede terminar rechazándolo, pero la UX queda inconsistente.
+
+🟠 MEDIO — El menú de long-press queda stale al abandonar Map. #onChangeTab() limpia #mapMovementMode y #mapSelectedOffset, pero no #targetMenuToken. Puedes abrir el menú, salir de Map y, al regresar, recuperar un menú contextual antiguo. Basta con poner this.#targetMenuToken = null al abandonar Map.
+🟠 MEDIO — El token propio también es targeteable aunque la feature decía “otros tokens”. El template aplica data-action="toggleTarget" a todos los portraits, incluido token.own. Si quieres self-targeting para conjuros beneficiosos habría que decidirlo explícitamente; tal como pediste la feature, el tap/long-press debería aplicarse a los otros tokens.
+🟡 POSIBLE BUG UX — Long-press puede acabar desencadenando también el click normal. El código actual monta un timer de 500 ms en pointerdown, pero solo cancela en pointerup/pointerleave; no hay pointercancel, tolerancia al movimiento ni flag que suprima el click posterior al long-press. En táctil real conviene probarlo porque el gesto podría abrir el menú y después targetear/destargetear también el token al levantar el dedo. Este lo marco como riesgo a validar, no como fallo confirmado.
+🟡 MEDIO/BAJO — TacticalTokenActionService parece código muerto y duplica otra ruta. Existe una clase nueva dedicada justamente a targeting + ejecutar ataque/spell. Pero MobileCompanionApp implementa esa lógica directamente y no usa ese servicio. Eso es típico de una implementación incompleta: dos diseños coexistiendo. Yo eliminaría el servicio o lo convertiría realmente en la única ruta de orquestación; no lo dejaría abandonado.
+🟡 SPEC DRIFT — Dynamic Portraits se implementó como setting client, pero la especificación la define como world. En main.mjs, enableDynamicPortraitStates y los dos thresholds son client-scoped. Según la feature que diseñamos, eso era configuración de mundo/campaña. Tal como está, dos jugadores pueden tener distintos thresholds y uno puede tener la feature activada mientras otro no. No explota, pero no corresponde con lo especificado.
+🟡 REPO HYGIENE — Luna metió .idea/workspace.xml en los commits. Hay 132 líneas modificadas respecto al baseline, y .gitignore ni siquiera ignora .idea/. No rompe Foundry, pero conviene sacarlo del control de versiones para que no ensucie cada commit.
+🔴 CAUSA DE QUE TODO ESTO PASARA LOS TESTS — falta un guard estático básico. npm run check solo ejecuta validación + unit + Playwright; no hay ESLint ni typecheck. Y el test de MobileCompanionApp nunca construye la app con combatService, por eso jamás entra en el branch que usa result prematuramente. Con una regla tan básica como no-use-before-define el error que te ha roto toda la aplicación ni siquiera habría llegado al commit.

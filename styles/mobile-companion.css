@@ -71,7 +71,7 @@ body.mobile-companion-mode :is(
 .mc-shell {
   position: relative;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   width: 100%;
   height: 100%;
   overflow: hidden;
@@ -2239,6 +2239,12 @@ body.mobile-companion-mode.mc-combat-mode .mobile-companion {
 .mobile-companion.is-combat-upNext { --mc-combat-accent: #a96534; }
 .mobile-companion.is-combat-activeTurn { --mc-combat-accent: #c24b35; }
 .mc-combat-dock {
+  grid-column: 1;
+  grid-row: 1;
+  flex: 0 0 auto;
+  height: 40px;
+  max-height: 56px;
+  min-height: 0;
   position: relative;
   z-index: 4;
   display: flex;
@@ -2268,6 +2274,17 @@ body.mobile-companion-mode.mc-combat-mode .mobile-companion {
 .mc-target-menu h4 { margin: 9px 0 4px; color: #bb8242; text-transform: uppercase; }
 .mc-target-menu-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
 .mc-target-menu-actions button { min-height: 34px; color: #ead5a8; border: 1px solid #795327; background: #24160e; }
+.mc-portrait-config { position: absolute; right: 12px; bottom: 10px; z-index: 4; width: 34px; height: 34px; color: #e4c995; border: 1px solid #a96a34; border-radius: 50%; background: #24160e; }
+.mc-portrait-config-dialog { position: fixed; z-index: 10030; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, 0.62); }
+.mc-portrait-config-dialog section { width: min(100%, 500px); max-height: 90%; overflow: auto; padding: 14px; color: #ead5a8; border: 1px solid #a96a34; background: #1b110b; box-shadow: 0 12px 30px #000b; }
+.mc-portrait-config-dialog header, .mc-portrait-config-dialog footer, .mc-portrait-config-dialog label { display: flex; align-items: center; gap: 8px; }
+.mc-portrait-config-dialog header { justify-content: space-between; }
+.mc-portrait-config-dialog header button { color: #ead5a8; border: 0; background: transparent; }
+.mc-portrait-config-dialog label { margin: 8px 0; }
+.mc-portrait-config-dialog label span { width: 86px; }
+.mc-portrait-config-dialog input { flex: 1; min-width: 0; color: #f0dbad; border: 1px solid #795327; background: #0e0906; }
+.mc-portrait-config-dialog label button, .mc-portrait-config-dialog footer button { min-height: 32px; color: #ead5a8; border: 1px solid #795327; background: #2a170e; }
+.mc-portrait-config-dialog footer { justify-content: flex-end; margin-top: 12px; }
 .mc-combat-dock > i { color: #d67954; font-size: 0.9rem; }
 .mc-combat-dock span { display: flex; flex: 1; align-items: baseline; gap: 8px; min-width: 0; }
 .mc-combat-dock small { color: #b89b70; font-size: 0.7rem; }
