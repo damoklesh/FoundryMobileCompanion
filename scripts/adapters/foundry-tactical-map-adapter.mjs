@@ -14,6 +14,16 @@ function tokenImage(token) {
   return token?.texture?.src ?? token?.actor?.img ?? "icons/svg/mystery-man.svg";
 }
 
+function tokenSourceGeometry(token) {
+  const source = token?._source ?? {};
+  return {
+    x: Number(source.x ?? token?.x) || 0,
+    y: Number(source.y ?? token?.y) || 0,
+    width: Number(source.width ?? token?.width) || 1,
+    height: Number(source.height ?? token?.height) || 1
+  };
+}
+
 function relationPresentation(relation) {
   switch (relation) {
     case "self": return { relationClass: "is-self is-own", relationIcon: "fa-shield-halved" };
@@ -86,7 +96,7 @@ export class FoundryTacticalMapAdapter {
 
     const ownToken = this.ownToken(scene);
     if (!ownToken) return neutralState("NoToken", scene);
-    const ownOffset = coordinates.pointToOffset(ownToken);
+    const ownOffset = coordinates.pointToOffset(tokenSourceGeometry(ownToken));
     if (!coordinates.contains(ownOffset)) return neutralState("TokenOutside", scene);
 
     const viewport = coordinates.viewport(ownOffset, this.viewportSize);
@@ -94,7 +104,8 @@ export class FoundryTacticalMapAdapter {
     const visibleTokens = collectionValues(scene.tokens)
       .filter((token) => this.visibility.canDisplay(ownToken, token))
       .map((token) => {
-        const offset = coordinates.pointToOffset(token);
+        const sourceGeometry = tokenSourceGeometry(token);
+        const offset = coordinates.pointToOffset(sourceGeometry);
         const relation = this.visibility.relation(ownToken, token);
         const img = tokenImage(token);
         return {
@@ -102,8 +113,8 @@ export class FoundryTacticalMapAdapter {
           actorId: token.actorId,
           name: token.name ?? token.actor?.name ?? "Token",
           img,
-          x: Number(token.x) || 0,
-          y: Number(token.y) || 0,
+          x: sourceGeometry.x,
+          y: sourceGeometry.y,
           gridX: offset.j,
           gridY: offset.i,
           viewportX: offset.j - viewport.columnStart,
@@ -113,8 +124,8 @@ export class FoundryTacticalMapAdapter {
           ...relationPresentation(relation),
           offset,
           label: coordinates.contains(offset) ? coordinates.label(offset) : "",
-          width: Number(token.width) || 1,
-          height: Number(token.height) || 1,
+          width: sourceGeometry.width,
+          height: sourceGeometry.height,
           own: relation === "self"
         };
       })

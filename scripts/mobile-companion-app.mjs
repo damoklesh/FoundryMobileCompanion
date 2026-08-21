@@ -87,6 +87,18 @@ function setBusy(target, busy) {
   else target.removeAttribute?.("aria-busy");
 }
 
+function nextUiFrame() {
+  return new Promise((resolve) => {
+    if (typeof globalThis.requestAnimationFrame === "function") {
+      globalThis.requestAnimationFrame(() => resolve());
+    } else if (typeof globalThis.queueMicrotask === "function") {
+      globalThis.queueMicrotask(resolve);
+    } else {
+      resolve();
+    }
+  });
+}
+
 function shakeContext(service) {
   const state = service?.state ?? "disabled";
   const stateKey = `${state[0].toUpperCase()}${state.slice(1)}`;
@@ -424,8 +436,8 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
 
     this.#mapRefreshPromise = (async () => {
       do {
-        // Agrupa updateToken/stopToken y deja que Foundry aplique x/y definitivos.
-        await Promise.resolve();
+        // Agrupa updateToken/stopToken y deja concluir la animación documental.
+        await nextUiFrame();
         this.#mapRefreshRequested = false;
         await this.render({ force: true });
       } while (this.#mapRefreshRequested);

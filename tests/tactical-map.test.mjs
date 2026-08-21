@@ -294,7 +294,7 @@ test("selecciona F9, calcula distancia y mueve únicamente el token propio", asy
 });
 
 test("al mover el observador mantiene self centrado y desplaza los demás relativamente", async () => {
-  const { adapter } = fixture({ canvasReady: true });
+  const { adapter, own } = fixture({ canvasReady: true });
   const before = adapter.getMap();
   const ownBefore = before.visibleTokens.find(({ relation }) => relation === "self");
   const allyBefore = before.visibleTokens.find(({ relation }) => relation === "ally");
@@ -304,7 +304,16 @@ test("al mover el observador mantiene self centrado y desplaza los demás relati
     [4, 2, 5]
   );
 
+  // Foundry puede mantener token.x/y en la posición animada mientras _source
+  // ya contiene el destino persistido.
+  own._source = { x: own.x, y: own.y, width: own.width, height: own.height };
+  own.move = async (point) => {
+    own._source.x = point.x;
+    own._source.y = point.y;
+    return true;
+  };
   await adapter.moveOwnToken({ i: 8, j: 6 });
+  assert.equal(own.x, 300);
   const after = adapter.getMap();
   const ownAfter = after.visibleTokens.find(({ relation }) => relation === "self");
   const allyAfter = after.visibleTokens.find(({ relation }) => relation === "ally");
