@@ -72,6 +72,7 @@ const state = {
   attackDialog: null,
   healthOpen: false,
   health: 34,
+  shakeState: "disabled",
   diceOpen: false,
   dice: { 20: 1, 4: 0, 6: 0, 8: 0, 10: 0, 12: 0, 100: 0 },
   modifier: 0,
@@ -120,11 +121,14 @@ function favoriteButton(domain, id) {
 
 function mainView() {
   const percent = Math.min(100, Math.max(0, Math.round((state.health / 42) * 100)));
+  const shakeEnabled = state.shakeState !== "disabled";
+  const shakeStatus = shakeEnabled ? "Listo" : "Desactivado";
+  const shakeAction = shakeEnabled ? "Desactivar" : "Activar";
   const healthDialog = state.healthOpen ? '<div class="mc-health-dialog" role="dialog" aria-modal="true" aria-labelledby="preview-health-title"><button class="mc-health-backdrop" type="button" data-preview-health-close aria-label="Cancelar"></button><section class="mc-health-panel"><header><span><i class="fa-solid fa-heart-pulse"></i></span><div><small>Puntos de golpe</small><h2 id="preview-health-title">Actualizar vida</h2></div></header><label><span>Vida actual</span><input type="number" step="1" value="' + state.health + '" data-preview-health-value inputmode="numeric"></label><p>Vida máxima: <strong>42</strong></p><footer><button type="button" data-preview-health-close>Cancelar</button><button type="button" class="is-primary" data-preview-health-save><i class="fa-solid fa-check"></i>Guardar</button></footer></section></div>' : "";
   return `<header class="mc-hero" aria-labelledby="preview-character-name"><img class="mc-hero-backdrop" alt="" src="${portrait}"><div class="mc-portrait-frame"><img class="mc-portrait" alt="Thorgar Ironwolf" src="${portrait}"><span class="mc-portrait-crest"><i class="fa-solid fa-shield-halved"></i></span></div><div class="mc-status-rail is-left" aria-label="Estados activos"><span class="mc-status-chip" title="Invisible"><img src="${invisibleIcon}" alt=""><small>Invisible</small></span></div><div class="mc-status-rail is-right" aria-label="Estados activos"><span class="mc-status-chip" title="Tumbado/a"><img src="${proneIcon}" alt=""><small>Tumbado/a</small></span></div><div class="mc-nameplate"><h1 id="preview-character-name">Thorgar Ironwolf</h1><p><span></span>Humano · Guerrero 8<span></span></p></div></header>
     <section class="mc-vitals" aria-label="Defensa y vida"><article class="mc-stat mc-ac"><h2>CA</h2><strong>21</strong><i class="fa-solid fa-shield-halved"></i></article><article class="mc-stat mc-health"><h2>Vida</h2><button type="button" class="mc-health-trigger" data-preview-health-open aria-haspopup="dialog" aria-label="Editar vida: ${state.health} / 42"><p><strong>${state.health}</strong><span>/ 42</span></p><span class="mc-health-bar" role="progressbar" aria-valuemin="0" aria-valuemax="42" aria-valuenow="${state.health}"><span style="width:${percent}%"></span></span></button></article></section>
     <section class="mc-saves" aria-labelledby="preview-saves-heading"><div class="mc-section-title"><span></span><h2 id="preview-saves-heading">Salvaciones</h2><span></span></div><div class="mc-save-grid">${[["Fortaleza",8,"fa-shield"],["Reflejos",5,"fa-feather-pointed"],["Voluntad",10,"fa-brain"]].map(([label,modifier,icon]) => `<button data-preview-roll data-label="${label}" data-modifier="${modifier}" aria-label="Tirar ${label} +${modifier}"><span class="mc-save-label">${label}</span><strong>+${modifier}</strong><small><i class="fa-solid ${icon}"></i></small></button>`).join("")}</div></section>
-    <section class="mc-character-actions" aria-label="Acciones del personaje"><button type="button" data-preview-initiative aria-label="Iniciativa"><i class="fa-solid fa-flag-checkered"></i><span>Iniciativa</span></button><button type="button" data-preview-dice-open aria-label="Dados"><i class="fa-solid fa-dice"></i><span>Dados</span></button><button type="button" data-preview-use="Descanso" data-label="Descansar" aria-label="Descansar"><i class="fa-solid fa-bed"></i><span>Descansar</span></button></section>${healthDialog}`;
+    <section class="mc-character-actions" aria-label="Acciones del personaje"><button type="button" data-preview-initiative aria-label="Iniciativa"><i class="fa-solid fa-flag-checkered"></i><span>Iniciativa</span></button><button type="button" data-preview-dice-open aria-label="Dados"><i class="fa-solid fa-dice"></i><span>Dados</span></button><button type="button" class="mc-shake-action" data-preview-shake data-shake-state="${state.shakeState}" aria-label="${shakeAction}: Shake to Roll" title="${shakeAction}"><i class="fa-solid fa-dice-d20"></i><span>Agitar<small>${shakeStatus}</small></span></button><button type="button" data-preview-use="Descanso" data-label="Descansar" aria-label="Descansar"><i class="fa-solid fa-bed"></i><span>Descansar</span></button></section>${healthDialog}`;
 }
 
 function mapColumnName(index) {
@@ -271,7 +275,7 @@ function runPreviewAction(target, operation) {
     target.classList.remove("is-busy");
     target.removeAttribute("aria-busy");
     operation();
-  }, 140);
+  }, 300);
 }
 
 shell.addEventListener("click", (event) => {
@@ -327,6 +331,11 @@ shell.addEventListener("click", (event) => {
   }
   if ("previewInitiative" in target.dataset) {
     runPreviewAction(target, () => actionOverlay.show({ label: "Iniciativa", detail: "PF1 ha tirado iniciativa y actualizado el tracker de combate." }));
+    return;
+  }
+  if ("previewShake" in target.dataset) {
+    state.shakeState = state.shakeState === "disabled" ? "ready" : "disabled";
+    render();
     return;
   }
   if ("previewDiceOpen" in target.dataset) {

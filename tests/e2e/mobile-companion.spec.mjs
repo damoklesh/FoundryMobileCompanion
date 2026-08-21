@@ -65,6 +65,20 @@ test.describe("recorridos críticos de Mobile Companion", () => {
     await assertNoHorizontalOverflow(page);
   });
 
+  test("Shake to Roll requiere activación explícita y muestra su estado compacto", async ({ page }) => {
+    await openPreview(page);
+    const enable = page.getByRole("button", { name: "Activar: Shake to Roll" });
+    await expect(enable).toHaveAttribute("data-shake-state", "disabled");
+    if (page.viewportSize().height <= 560) await expect(enable.locator("span")).toBeHidden();
+    await enable.click();
+    const disable = page.getByRole("button", { name: "Desactivar: Shake to Roll" });
+    await expect(disable).toHaveAttribute("data-shake-state", "ready");
+    await expect(disable).toContainText("Listo");
+    await disable.click();
+    await expect(page.getByRole("button", { name: "Activar: Shake to Roll" })).toHaveAttribute("data-shake-state", "disabled");
+    await assertNoHorizontalOverflow(page);
+  });
+
   test("diferencia épicamente un crítico y una pifia", async ({ page }) => {
     await openPreview(page, "naturalRoll=20&duration=1800");
     await page.getByRole("button", { name: /Fortaleza/ }).click();
@@ -262,7 +276,7 @@ test.describe("recorridos críticos de Mobile Companion", () => {
   });
 
   test("construye 1d20 + 2d4, tira y se reinicia sin persistencia", async ({ page }) => {
-    await openPreview(page, "naturalRoll=14&duration=350");
+    await openPreview(page, "naturalRoll=14&duration=800");
     await page.getByRole("button", { name: "Dados" }).click();
     const dialog = page.getByRole("dialog", { name: "Tirada personalizada" });
     await expect(dialog).toBeVisible();
@@ -279,7 +293,7 @@ test.describe("recorridos críticos de Mobile Companion", () => {
     await expect(overlay.locator(".generic-roll-overlay__formula")).toHaveText("1d20 + 2d4");
     await expect(overlay.locator(".generic-roll-overlay__total")).toHaveText("18");
     await expect(dialog).toBeHidden();
-    await expect(overlay).toBeHidden({ timeout: 1000 });
+    await expect(overlay).toBeHidden({ timeout: 1500 });
 
     await page.getByRole("button", { name: "Dados" }).click();
     await expect(page.getByRole("dialog").locator("[data-mc-dice-formula]")).toHaveText("1d20");

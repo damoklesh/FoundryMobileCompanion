@@ -91,6 +91,16 @@ test("el constructor de dados es modal, accesible y no declara persistencia", ()
   assert.doesNotMatch(template, /preset/i);
 });
 
+test("Shake to Roll se activa por gesto y Dice So Nice permanece opcional", () => {
+  assert.match(main, /register\(MODULE_ID, "enable3dDice"/);
+  assert.match(main, /register\(MODULE_ID, "enableShakeToRoll"/);
+  assert.match(main, /new Dice3DService/);
+  assert.match(main, /new ShakeToRollService/);
+  assert.match(template, /data-action="toggleShake"/);
+  assert.match(template, /data-shake-state="\{\{shake\.state\}\}"/);
+  assert.match(css, /\.mc-shake-action\[data-shake-state="ready"\]/);
+});
+
 test("la UI incluye estados busy, vacíos y duración configurable", () => {
   assert.match(main, /overlayDuration/);
   assert.match(main, /createChatMessage[\s\S]*isNew: true/);

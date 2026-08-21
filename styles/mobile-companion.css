@@ -664,6 +664,42 @@ body.mobile-companion-mode :is(
   flex: 0 0 auto;
 }
 
+.mc-character-actions .mc-shake-action span {
+  display: grid;
+  line-height: 1;
+}
+
+.mc-character-actions .mc-shake-action small {
+  margin-top: 3px;
+  color: #bda675;
+  font: 0.52rem system-ui, sans-serif;
+  letter-spacing: 0.08em;
+}
+
+.mc-character-actions .mc-shake-action[data-shake-state="ready"] {
+  color: #c9f0bd;
+  border-color: #629b58;
+  background: linear-gradient(#254b29, #101c11);
+}
+
+.mc-character-actions .mc-shake-action[data-shake-state="rolling"] {
+  color: #ffe28a;
+  border-color: #dfad42;
+  box-shadow: inset 0 0 0 2px #160b07, 0 0 14px rgba(226, 174, 62, 0.55);
+}
+
+.mc-character-actions .mc-shake-action[data-shake-state="rolling"] i {
+  animation: mc-shake-die 420ms ease-in-out infinite alternate;
+}
+
+.mc-character-actions .mc-shake-action[data-shake-state="cooldown"],
+.mc-character-actions .mc-shake-action[data-shake-state="suspended"] { opacity: 0.68; }
+
+@keyframes mc-shake-die {
+  from { transform: rotate(-16deg) scale(0.92); }
+  to { transform: rotate(16deg) scale(1.08); }
+}
+
 .mc-dice-dialog {
   position: fixed;
   inset: 0;
@@ -2637,6 +2673,15 @@ body.mobile-companion-mode :is(
     display: none;
   }
 
+  .mc-character-actions .mc-shake-action {
+    width: 32px;
+    min-width: 32px;
+  }
+
+  .mc-character-actions .mc-shake-action span {
+    display: none;
+  }
+
   .mc-save-grid button {
     min-height: 0;
     padding: 8px 4px 4px;
@@ -2760,6 +2805,7 @@ body.mobile-companion-mode :is(
 
 @media (prefers-reduced-motion: reduce) {
   .mc-health-bar span,
+  .mc-character-actions .mc-shake-action[data-shake-state="rolling"] i,
   .mc-map-target,
   .roll-result-overlay::before,
   .roll-result-overlay__card,

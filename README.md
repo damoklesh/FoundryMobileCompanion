@@ -35,6 +35,8 @@ Módulo mini-POC para usar Pathfinder 1e desde un teléfono sin crear un cliente
 - Tirada de iniciativa desde Principal mediante `ActorPF.rollInitiative({ createCombatants: true, skipDialog: true })`; PF1 conserva la creación del combatiente, el tracker y el ChatMessage.
 - Constructor de tiradas libres con d4, d6, d8, d10, d12, d20 y d100, cantidades y modificador. Evalúa con `Roll` y publica con `Roll.toMessage()`.
 - El constructor de dados es deliberadamente efímero: no guarda presets, fórmulas ni la última selección y vuelve a `1d20` al abrirse.
+- Integración opcional y aislada con **Dice So Nice**: el `ChatMessage` contiene la misma `Roll` genérica ya evaluada y Dice So Nice la anima una sola vez; si el módulo no está activo o falla, ChatMessage y overlay continúan normalmente.
+- **Shake to Roll** experimental: activación explícita por sesión, permiso de movimiento, `1d20` único, vibración opcional, estados READY/ROLLING/COOLDOWN y suspensión al ocultar la página.
 - Arranque independiente de `canvasReady`: ficha, habilidades, conjuros, ataques, inventario y chat consumen documentos y APIs de Foundry/PF1.
 - Estados vacíos, feedback de ejecución, protección de doble toque y soporte para `prefers-reduced-motion`.
 - Duración del feedback configurable por cliente entre 1 y 5 segundos.
@@ -48,6 +50,8 @@ Fuera del alcance actual: editar equipamiento, render WebGL propio del mapa, per
 - Pathfinder 1e (`pf1`) v11.11 o posterior compatible.
 - Mundo creado con el sistema PF1.
 - Para el POC móvil: Android con Chrome/Chromium. Foundry no ofrece soporte móvil oficial y Safari/iOS no se considera validado.
+- Para sensores: acceso mediante HTTPS y un navegador/dispositivo que exponga `DeviceMotionEvent`.
+- Opcional: una versión de `dice-so-nice` compatible con Foundry v13. Mobile Companion funciona sin ella.
 
 ## Instalación manual paso a paso
 
@@ -147,6 +151,7 @@ Las ilustraciones que no tengan una wall asociada —mesas pintadas, árboles, c
 10. Abre **Dados**, construye `1d20 + 2d4`, pulsa **Tirar** y comprueba el resultado local y el mensaje normal de Foundry. Al volver a abrirlo debe mostrar de nuevo `1d20`.
 11. Pulsa **Shortbow**, **Rapier** o **Dagger**, elige **Single Attack** o **Full Attack** en el diálogo nativo de PF1 y verifica que ataque y daño se publican normalmente en chat. Los conjuros y consumibles también deben conservar su mensaje PF1.
 12. Comprueba que la pestaña Chat solo muestra contenido que Foundry permite ver y que no ofrece controles de envío.
+13. En Principal pulsa **Agitar → Activar**. Concede el permiso si el navegador lo solicita, agita claramente el teléfono y comprueba que se produce un único d20, ChatMessage y overlay.
 
 El acceso remoto, HTTPS, certificados y red deben estar configurados previamente para Foundry; este módulo no abre puertos ni crea endpoints.
 
@@ -157,10 +162,11 @@ El acceso remoto, HTTPS, certificados y red deben estar configurados previamente
 3. Activa **Forzar modo móvil**.
 4. Mantén activado **Modo ligero móvil automático** para probar también `core.noCanvas`; la primera activación recarga la página una vez.
 5. Ajusta **Duración del feedback (ms)** si deseas cambiar cuánto permanecen visibles los overlays.
-6. El GM puede activar **Permitir arte de mapa en Mobile Companion** para utilizar la imagen estática de la escena. Déjalo desactivado si el mapa contiene información secreta.
-7. El GM puede activar **Permitir geometría táctica local** para mostrar walls y puertas del viewport. Déjalo desactivado hasta revisar la privacidad de la escena.
-8. La pantalla Mobile Companion aparecerá aunque el viewport no sea móvil.
-9. En un dispositivo con ratón aparece un pequeño botón de pantalla en la esquina superior derecha para desactivar el modo forzado.
+6. **Activar dados 3D** controla la animación opcional de Dice So Nice; **Activar Shake to Roll** es la preferencia cliente, pero el sensor siempre requiere pulsar el botón de Principal durante la sesión.
+7. El GM puede activar **Permitir arte de mapa en Mobile Companion** para utilizar la imagen estática de la escena. Déjalo desactivado si el mapa contiene información secreta.
+8. El GM puede activar **Permitir geometría táctica local** para mostrar walls y puertas del viewport. Déjalo desactivado hasta revisar la privacidad de la escena.
+9. La pantalla Mobile Companion aparecerá aunque el viewport no sea móvil.
+10. En un dispositivo con ratón aparece un pequeño botón de pantalla en la esquina superior derecha para desactivar el modo forzado.
 
 ### Restaurar el canvas en este navegador
 
@@ -169,6 +175,19 @@ El acceso remoto, HTTPS, certificados y red deben estar configurados previamente
 3. Mobile Companion establece `core.noCanvas` a `false` y recarga la página una vez.
 
 La preferencia es de alcance `client`: solo afecta al navegador actual. Mientras permanezca desmarcada, Mobile Companion no volverá a desactivar el canvas aunque se fuerce el modo móvil. Volver a marcarla reactiva el comportamiento automático.
+
+### Spike manual: Dice So Nice y sensores
+
+Esta prueba debe realizarse dentro del mundo real con la versión de Dice So Nice compatible con Foundry v13. Primero activa ambos módulos y prueba en consola usando exactamente una `Roll`:
+
+```js
+const roll = await new Roll("1d20").evaluate();
+await game.dice3d.showForRoll(roll, game.user, true);
+```
+
+Repite la prueba con `game.settings.get("core", "noCanvas") === true`. Esta llamada directa solo valida la API gráfica; el flujo normal publica la `Roll` mediante `toMessage()` y deja que Dice So Nice intercepte ese único mensaje, evitando llamar también a `showForRoll()` y duplicar la animación. El resultado esperado es un único d20 3D sobre Mobile Companion, con el mismo resultado de `roll`, y la UI debe seguir siendo pulsable. Si falla específicamente sin Canvas, desactiva **Activar dados 3D**, conserva la tirada normal y registra versión de Foundry, Dice So Nice, navegador y error de consola.
+
+Para Shake to Roll, usa la URL HTTPS real del servidor. Pulsa **Activar** desde Principal —el permiso no debe solicitarse al cargar—, concede acceso, prueba movimientos cotidianos y después un shake claro. Debe publicarse un único `1d20`; repeticiones durante ROLLING/COOLDOWN y eventos con la pestaña oculta deben ignorarse. El umbral `12 m/s²` es experimental y debe calibrarse en Android real.
 
 ## Actualización del módulo
 
@@ -222,7 +241,7 @@ Playwright inicia automáticamente el servidor local de `dev/preview.html`. El p
 http://127.0.0.1:4173/dev/preview.html?naturalRoll=14&duration=5000
 ```
 
-Las capturas de referencia versionadas cubren las siete vistas y el constructor de dados en `390 × 844` y `844 × 390`. Las pruebas funcionales cubren navegación sin canvas, mapa táctico abstracto, privacidad de tokens, movimiento confirmado, activación y restauración del modo ligero, anti-bucle de recarga, búsqueda, estados vacíos, filtros, favoritos, spellbooks, habilidades con IDs compuestos, lanzamiento explícito, descanso, iniciativa, tiradas libres sin persistencia, protección de doble pulsación, movimiento reducido, privacidad del chat, feedback temporal y ausencia de desplazamientos del layout.
+Las capturas de referencia versionadas cubren las siete vistas y el constructor de dados en `390 × 844` y `844 × 390`. Las pruebas funcionales cubren navegación sin canvas, mapa táctico abstracto, privacidad de tokens, movimiento confirmado, activación y restauración del modo ligero, anti-bucle de recarga, búsqueda, estados vacíos, filtros, favoritos, spellbooks, habilidades con IDs compuestos, lanzamiento explícito, descanso, iniciativa, tiradas libres sin persistencia, Dice So Nice opcional, permiso/suspensión/cooldown de Shake to Roll, protección de doble pulsación, movimiento reducido, privacidad del chat, feedback temporal y ausencia de desplazamientos del layout.
 
 ## Integración continua
 

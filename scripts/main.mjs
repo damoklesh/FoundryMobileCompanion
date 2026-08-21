@@ -9,6 +9,9 @@ import { PF1InventoryAdapter } from "./adapters/pf1-inventory-adapter.mjs";
 import { PF1SkillAdapter } from "./adapters/pf1-skill-adapter.mjs";
 import { PF1SpellAdapter } from "./adapters/pf1-spell-adapter.mjs";
 import { PF1Adapter } from "./pf1-adapter.mjs";
+import { ShakeRoll } from "./rolls/shake-roll.mjs";
+import { Dice3DService } from "./services/dice-3d-service.mjs";
+import { ShakeToRollService } from "./services/shake-to-roll-service.mjs";
 
 const MODULE_ID = "mobile-companion";
 const MOBILE_QUERY = "(max-width: 900px) and (pointer: coarse)";
@@ -58,6 +61,25 @@ Hooks.once("init", () => {
     default: 1800,
     range: { min: 1000, max: 5000, step: 100 },
     onChange: () => syncMobileMode()
+  });
+
+  game.settings.register(MODULE_ID, "enable3dDice", {
+    name: "MOBILE_COMPANION.Settings.Enable3DDice.Name",
+    hint: "MOBILE_COMPANION.Settings.Enable3DDice.Hint",
+    scope: "client",
+    config: true,
+    type: Boolean,
+    default: true
+  });
+
+  game.settings.register(MODULE_ID, "enableShakeToRoll", {
+    name: "MOBILE_COMPANION.Settings.EnableShakeToRoll.Name",
+    hint: "MOBILE_COMPANION.Settings.EnableShakeToRoll.Hint",
+    scope: "client",
+    config: true,
+    type: Boolean,
+    default: false,
+    onChange: (enabled) => mobileApp?.onShakePreferenceChanged(enabled)
   });
 
   game.settings.register(MODULE_ID, "showMapBackground", {
@@ -158,8 +180,11 @@ async function syncMobileMode({ notify = false } = {}) {
     if (notify) ui.notifications.warn(error);
     appOptions = { error };
   } else {
+    const dice3d = new Dice3DService();
+    const shakeToRollService = new ShakeToRollService();
     appOptions = {
       overlayDuration: game.settings.get(MODULE_ID, "overlayDuration"),
+      shakeToRollService,
       adapters: {
         summary: new PF1Adapter(actor),
         attacks: new PF1AttackAdapter(actor),
@@ -168,6 +193,10 @@ async function syncMobileMode({ notify = false } = {}) {
         spells: new PF1SpellAdapter(actor),
         chat: new FoundryChatAdapter(),
         rolls: new FoundryRollAdapter(actor),
+        shakeRoll: new ShakeRoll(actor, {
+          dice3dService: dice3d,
+          enable3dDice: () => game.settings.get(MODULE_ID, "enable3dDice")
+        }),
         map: new FoundryTacticalMapAdapter(actor, {
           backgroundEnabled: () => game.settings.get(MODULE_ID, "showMapBackground"),
           geometryEnabled: () => game.settings.get(MODULE_ID, "showMapGeometry")

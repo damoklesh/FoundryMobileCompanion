@@ -2,7 +2,7 @@
   "id": "mobile-companion",
   "title": "Mobile Companion",
   "description": "Interfaz móvil para consultar y usar un personaje Pathfinder 1e desde Foundry VTT.",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "authors": [
     {
       "name": "Mobile Companion contributors"
@@ -20,6 +20,12 @@
         "compatibility": {
           "minimum": "11.11"
         }
+      }
+    ],
+    "recommends": [
+      {
+        "id": "dice-so-nice",
+        "type": "module"
       }
     ]
   },

@@ -87,6 +87,20 @@ function setBusy(target, busy) {
   else target.removeAttribute?.("aria-busy");
 }
 
+function shakeContext(service) {
+  const state = service?.state ?? "disabled";
+  const stateKey = `${state[0].toUpperCase()}${state.slice(1)}`;
+  return {
+    state,
+    enabled: Boolean(service?.enabled),
+    busy: ["rolling", "cooldown"].includes(state),
+    statusLabel: game.i18n.localize(`MOBILE_COMPANION.Shake.State.${stateKey}`),
+    actionLabel: game.i18n.localize(
+      service?.enabled ? "MOBILE_COMPANION.Shake.Disable" : "MOBILE_COMPANION.Shake.Enable"
+    )
+  };
+}
+
 export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     id: "mobile-companion",
@@ -100,6 +114,7 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
       closeDiceBuilder: MobileCompanionApp.#onCloseDiceBuilder,
       adjustDie: MobileCompanionApp.#onAdjustDie,
       clearDice: MobileCompanionApp.#onClearDice,
+      toggleShake: MobileCompanionApp.#onToggleShake,
       openHealthEditor: MobileCompanionApp.#onOpenHealthEditor,
       closeHealthEditor: MobileCompanionApp.#onCloseHealthEditor,
       saveHealth: MobileCompanionApp.#onSaveHealth,
@@ -138,6 +153,7 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
   #rollResultOverlay;
   #actionFeedbackOverlay;
   #genericRollOverlay;
+  #shakeToRollService;
   #diceBuilderOpen = false;
   #healthEditorOpen = false;
   #diceSelection = MobileCompanionApp.#defaultDiceSelection();
@@ -152,6 +168,7 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
     rollResultOverlay = null,
     actionFeedbackOverlay = null,
     genericRollOverlay = null,
+    shakeToRollService = null,
     overlayDuration = 1800
   } = {}, options = {}) {
     super(options);
@@ -174,6 +191,9 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
     this.#genericRollOverlay = genericRollOverlay ?? new GenericRollOverlay({
       duration: overlayDuration
     });
+    this.#shakeToRollService = shakeToRollService;
+    this.#shakeToRollService?.setTrigger?.(() => this.#executeShakeRoll());
+    this.#shakeToRollService?.setStateChange?.(() => this.render({ force: true }));
   }
 
   get actorId() {
@@ -225,6 +245,7 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
         view,
         sectionTitle: game.i18n.localize(`MOBILE_COMPANION.Tabs.${this.#activeTab[0].toUpperCase()}${this.#activeTab.slice(1)}`)
       };
+      if (view.main && this.#shakeToRollService) result.shake = shakeContext(this.#shakeToRollService);
       if (this.#diceBuilderOpen) result.diceBuilder = this.#diceContext();
       if (this.#healthEditorOpen) result.healthEditor = { value: summary.hp.value, max: summary.hp.max };
       if (view.skills) result.skills = this.#skillsContext();
@@ -395,6 +416,11 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
     await this.render({ force: true });
   }
 
+  async onShakePreferenceChanged(enabled) {
+    if (!enabled) this.#shakeToRollService?.disable?.();
+    await this.render({ force: true });
+  }
+
   static async #onChangeTab(_event, target) {
     const tabId = target.dataset.tabId;
     if (!TAB_DEFINITIONS.some(([id]) => id === tabId)) return;
@@ -477,6 +503,34 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
 
   static async #onRollSkill(_event, target) {
     await this.#runRoll(target, () => this.#adapters.skills?.rollSkill(target.dataset.skillId));
+  }
+
+  static async #onToggleShake() {
+    const service = this.#shakeToRollService;
+    if (!service) return;
+    try {
+      if (service.enabled) {
+        service.disable();
+        await game.settings.set("mobile-companion", "enableShakeToRoll", false);
+      } else {
+        // enable() stays the first awaited operation so requestPermission retains
+        // the transient user activation from this button click.
+        const enabled = await service.enable();
+        if (!enabled) return;
+        await game.settings.set("mobile-companion", "enableShakeToRoll", true);
+      }
+      await this.render({ force: true });
+    } catch (error) {
+      service.disable();
+      console.error("Mobile Companion | No se pudo cambiar Shake to Roll", error);
+      ui.notifications.error(error.message);
+    }
+  }
+
+  async #executeShakeRoll() {
+    const result = await this.#adapters.shakeRoll?.execute?.();
+    if (result) this.#rollResultOverlay.show(result);
+    return result;
   }
 
   static async #onOpenHealthEditor() {
@@ -658,6 +712,8 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
   }
 
   _onClose(options) {
+    this.#shakeToRollService?.setStateChange?.(null);
+    this.#shakeToRollService?.disable?.();
     this.#rollResultOverlay.destroy();
     this.#actionFeedbackOverlay.destroy();
     this.#genericRollOverlay.destroy();

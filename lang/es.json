@@ -95,6 +95,27 @@
       }
     },
     "RollResult": { "Critical": "Crítico", "Fumble": "Pifia", "Modifier": "Modificador", "NaturalRoll": "D20", "Total": "Total" },
+    "Shake": {
+      "Disable": "Desactivar",
+      "Enable": "Activar",
+      "Flavor": "Tirada al agitar — d20",
+      "PermissionDenied": "Permiso de movimiento denegado.",
+      "RequiresHttps": "Shake to Roll necesita una conexión HTTPS segura.",
+      "RollFailed": "No se pudo completar la tirada por movimiento.",
+      "ShortTitle": "Agitar",
+      "Title": "Shake to Roll",
+      "Unsupported": "Este dispositivo no soporta sensores de movimiento.",
+      "State": {
+        "Cooldown": "Preparando…",
+        "Denied": "Sin permiso",
+        "Disabled": "Desactivado",
+        "Insecure": "Requiere HTTPS",
+        "Ready": "Listo",
+        "Rolling": "Tirando…",
+        "Suspended": "En pausa",
+        "Unsupported": "No disponible"
+      }
+    },
     "Rest": {
       "Confirm": "Se aplicará un descanso completo de 8 horas mediante las reglas de PF1. Se restaurarán la vida y los usos diarios correspondientes. ¿Continuar?",
       "Title": "Confirmar descanso"
@@ -111,6 +132,14 @@
       "MeleeAttacks": "Ataques cuerpo a cuerpo", "RangedAttacks": "Ataques a distancia", "Vitals": "Defensa y vida"
     },
     "Settings": {
+      "Enable3DDice": {
+        "Hint": "Muestra el d20 experimental mediante Dice So Nice cuando el módulo está activo. La tirada funciona igualmente si la animación no está disponible.",
+        "Name": "Activar dados 3D"
+      },
+      "EnableShakeToRoll": {
+        "Hint": "Permite activar desde Mobile Companion el sensor de movimiento para lanzar un d20. Requiere HTTPS y puede solicitar permiso.",
+        "Name": "Activar Shake to Roll"
+      },
       "ForceMobile": {
         "Hint": "Abre Mobile Companion aunque el dispositivo no cumpla la detección automática de pantalla táctil estrecha.",
         "Name": "Forzar modo móvil"

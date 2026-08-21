@@ -87,6 +87,53 @@ test("abre el editor de vida y delega el nuevo valor entero al adaptador", async
   assert.equal((await app._prepareContext({})).healthEditor, undefined);
 });
 
+test("activa Shake to Roll desde el gesto UI y muestra el resultado del mismo d20", async () => {
+  const settingChanges = [];
+  const previousSettings = game.settings;
+  game.settings = { set: async (...args) => settingChanges.push(args) };
+  const shown = [];
+  const service = {
+    enabled: false,
+    state: "disabled",
+    setTrigger(trigger) { this.trigger = trigger; },
+    setStateChange(callback) { this.stateChange = callback; },
+    async enable() {
+      this.enabled = true;
+      this.state = "ready";
+      await this.stateChange?.(this.state);
+      return true;
+    },
+    disable() {
+      this.enabled = false;
+      this.state = "disabled";
+      this.stateChange?.(this.state);
+    }
+  };
+  const result = { label: "D20", naturalRoll: 17, modifier: 0, total: 17 };
+  try {
+    const app = new MobileCompanionApp({
+      adapters: { summary: adapterFixture(), shakeRoll: { execute: async () => result } },
+      shakeToRollService: service,
+      rollResultOverlay: { show: (value) => shown.push(value), destroy: () => {} }
+    });
+    assert.equal((await app._prepareContext({})).shake.state, "disabled");
+
+    await MobileCompanionApp.DEFAULT_OPTIONS.actions.toggleShake.call(app);
+    assert.equal(service.enabled, true);
+    assert.deepEqual(settingChanges[0], ["mobile-companion", "enableShakeToRoll", true]);
+    assert.equal((await app._prepareContext({})).shake.state, "ready");
+
+    await service.trigger();
+    assert.deepEqual(shown, [result]);
+
+    await MobileCompanionApp.DEFAULT_OPTIONS.actions.toggleShake.call(app);
+    assert.equal(service.enabled, false);
+    assert.deepEqual(settingChanges[1], ["mobile-companion", "enableShakeToRoll", false]);
+  } finally {
+    game.settings = previousSettings;
+  }
+});
+
 test("prepara la pestaña Mapa y confirma un movimiento mediante el adaptador táctico", async () => {
   const moves = [];
   const mapAdapter = {

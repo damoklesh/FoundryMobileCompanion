@@ -58,6 +58,18 @@
       }
     },
     "RollResult": { "Critical": "Critical", "Fumble": "Fumble", "Modifier": "Modifier", "NaturalRoll": "D20", "Total": "Total" },
+    "Shake": {
+      "Disable": "Disable", "Enable": "Enable", "Flavor": "Shake Roll — d20",
+      "PermissionDenied": "Motion permission was denied.",
+      "RequiresHttps": "Shake to Roll requires a secure HTTPS connection.",
+      "RollFailed": "The motion roll could not be completed.", "ShortTitle": "Shake", "Title": "Shake to Roll",
+      "Unsupported": "This device does not support motion sensors.",
+      "State": {
+        "Cooldown": "Cooling down…", "Denied": "No permission", "Disabled": "Disabled",
+        "Insecure": "HTTPS required", "Ready": "Ready", "Rolling": "Rolling…",
+        "Suspended": "Paused", "Unsupported": "Unavailable"
+      }
+    },
     "Rest": {
       "Confirm": "PF1 will apply a full 8-hour rest, restoring health and the corresponding daily uses. Continue?",
       "Title": "Confirm rest"
@@ -74,6 +86,14 @@
       "Saves": "Saving throws", "Vitals": "Defense and health"
     },
     "Settings": {
+      "Enable3DDice": {
+        "Hint": "Shows the experimental d20 through Dice So Nice when that module is active. Rolls still work when animation is unavailable.",
+        "Name": "Enable 3D Dice"
+      },
+      "EnableShakeToRoll": {
+        "Hint": "Allows Mobile Companion to enable the motion sensor for rolling a d20. Requires HTTPS and may request permission.",
+        "Name": "Enable Shake to Roll"
+      },
       "ForceMobile": {
         "Hint": "Open Mobile Companion even when the device does not match the automatic narrow touchscreen detection.",
         "Name": "Force mobile mode"
