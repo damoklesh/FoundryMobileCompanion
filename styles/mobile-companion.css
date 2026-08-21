@@ -2358,11 +2358,30 @@ body.mobile-companion-mode :is(
   box-shadow: 0 2px 6px #000, 0 0 8px currentColor;
 }
 
-.mc-map-token img {
+.mc-map-token-portrait {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #1c1711;
+  contain: paint;
+}
+
+.mc-map-token-portrait img {
+  position: absolute;
+  inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
   border-radius: 50%;
   object-fit: cover;
+  object-position: center;
 }
 
 .mc-map-token i {

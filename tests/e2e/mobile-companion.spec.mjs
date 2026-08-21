@@ -109,6 +109,13 @@ test.describe("recorridos críticos de Mobile Companion", () => {
     await expect(page.locator('.mc-map-token[data-relation="ally"]')).toHaveCount(1);
     await expect(page.locator('.mc-map-token[data-relation="enemy"]')).toHaveCount(1);
     await expect(page.locator('.mc-map-token[title^="Esqueleto"]')).toBeVisible();
+    const tokenPortrait = page.locator('.mc-map-token[data-relation="enemy"] .mc-map-token-portrait');
+    await expect(tokenPortrait).toHaveCSS("overflow", "hidden");
+    await expect(tokenPortrait.locator("img")).toHaveCSS("object-fit", "cover");
+    const portraitBox = await tokenPortrait.boundingBox();
+    const imageBox = await tokenPortrait.locator("img").boundingBox();
+    expect(Math.abs(imageBox.width - portraitBox.width)).toBeLessThanOrEqual(1);
+    expect(Math.abs(imageBox.height - portraitBox.height)).toBeLessThanOrEqual(1);
     await expect(page.locator(".mc-map-geometry")).toBeVisible();
     await expect(page.locator('.mc-map-wall[data-wall-id="preview-wall"]')).toHaveCount(1);
     await expect(page.locator('.mc-map-wall[data-wall-id="preview-door"] .mc-map-door-marker')).toHaveCount(1);

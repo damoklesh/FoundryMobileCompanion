@@ -37,10 +37,13 @@ test("el mapa táctico es documental, seguro y no depende del canvas", () => {
   assert.match(template, /class="mc-map-geometry"/);
   assert.match(template, /map\.geometry\.segments/);
   assert.match(template, /data-relation="\{\{token\.relation\}\}"/);
+  assert.match(template, /class="mc-map-token-portrait"/);
   assert.match(template, /data-action="selectMapCell"/);
   assert.match(template, /data-action="confirmMapMove"/);
   assert.match(css, /\.mc-map-frame[\s\S]*position:\s*relative/);
   assert.match(css, /\.mc-map-geometry[\s\S]*pointer-events:\s*none/);
+  assert.match(css, /\.mc-map-token-portrait[\s\S]*overflow:\s*hidden/);
+  assert.match(css, /\.mc-map-token-portrait img[\s\S]*object-fit:\s*cover/);
 });
 
 test("la sincronización observa Actor y cambios de asignación de usuario", () => {
