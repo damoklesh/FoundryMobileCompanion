@@ -23,7 +23,8 @@
       "NoCharacter": "No character is assigned to your user. Ask the GM to assign one.",
       "NotOwner": "You do not have sufficient permission over the assigned character.",
       "PF1Only": "Mobile Companion only works with the Pathfinder 1e system (pf1).",
-      "UnsupportedActor": "This Actor structure does not match PF1 v11.x. Check the character data."
+      "UnsupportedActor": "This Actor structure does not match PF1 v11.x. Check the character data.",
+      "PrepareView": "Mobile Companion could not prepare this view. Check the console for details."
     },
     "Feedback": {
       "ItemUsed": "PF1 resolved the item use.",

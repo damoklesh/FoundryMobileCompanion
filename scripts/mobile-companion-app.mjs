@@ -273,14 +273,6 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
         actor.image = portrait?.image ?? actor.image;
         actor.portraitState = portrait?.state ?? "normal";
       }
-      if (nextCombatState) {
-        result.combat = {
-          ...nextCombatState,
-          cssClass: nextCombatState.appMode === "combat" ? `is-combat is-combat-${nextCombatState.phase}` : "",
-          phaseLabel: game.i18n.localize(nextCombatState.phase === "activeTurn" ? "MOBILE_COMPANION.Combat.YourTurn" : nextCombatState.phase === "upNext" ? "MOBILE_COMPANION.Combat.UpNext" : "MOBILE_COMPANION.Combat.InCombat")
-        };
-      }
-
       const result = {
         ...context,
         actor,
@@ -290,6 +282,13 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
         view,
         sectionTitle: game.i18n.localize(`MOBILE_COMPANION.Tabs.${this.#activeTab[0].toUpperCase()}${this.#activeTab.slice(1)}`)
       };
+      if (nextCombatState) {
+        result.combat = {
+          ...nextCombatState,
+          cssClass: nextCombatState.appMode === "combat" ? `is-combat is-combat-${nextCombatState.phase}` : "",
+          phaseLabel: game.i18n.localize(nextCombatState.phase === "activeTurn" ? "MOBILE_COMPANION.Combat.YourTurn" : nextCombatState.phase === "upNext" ? "MOBILE_COMPANION.Combat.UpNext" : "MOBILE_COMPANION.Combat.InCombat")
+        };
+      }
       if (view.main && this.#shakeToRollService) result.shake = shakeContext(this.#shakeToRollService);
       if (this.#diceBuilderOpen) result.diceBuilder = this.#diceContext();
       if (this.#healthEditorOpen) result.healthEditor = { value: summary.hp.value, max: summary.hp.max };
@@ -304,7 +303,7 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
       console.error("Mobile Companion | No se pudo preparar la vista", error);
       return {
         ...context,
-        error: game.i18n.localize("MOBILE_COMPANION.Errors.UnsupportedActor"),
+        error: game.i18n.localize("MOBILE_COMPANION.Errors.PrepareView"),
         tabs,
         view
       };

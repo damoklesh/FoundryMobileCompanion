@@ -72,6 +72,16 @@ test("prepara el contexto completo mostrado por la pantalla Principal", async ()
   assert.equal(context.view.main, true);
 });
 
+test("prepara CombatState sin acceder a result antes de inicializarlo", async () => {
+  const app = new MobileCompanionApp({
+    adapter: adapterFixture(),
+    combatService: { getState: () => ({ appMode: "combat", phase: "waiting", round: 1, canEndTurn: false, cueKey: null }) }
+  });
+  const context = await app._prepareContext({});
+  assert.equal(context.combat.phase, "waiting");
+  assert.equal(context.combat.round, 1);
+});
+
 test("abre el editor de vida y delega el nuevo valor entero al adaptador", async () => {
   const updates = [];
   const adapter = adapterFixture();

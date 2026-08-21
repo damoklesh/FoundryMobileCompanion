@@ -45,7 +45,8 @@
       "AttackActionNotFound": "No se pudo ejecutar el ataque: acción PF1 no encontrada.",
       "NotOwner": "No tienes permisos suficientes sobre el personaje asignado.",
       "PF1Only": "Mobile Companion solo funciona con el sistema Pathfinder 1e (pf1).",
-      "UnsupportedActor": "La estructura de este Actor no coincide con PF1 v11.x. Revisa los datos del personaje."
+      "UnsupportedActor": "La estructura de este Actor no coincide con PF1 v11.x. Revisa los datos del personaje.",
+      "PrepareView": "Mobile Companion no pudo preparar esta vista. Consulta la consola para ver los detalles."
     },
     "Feedback": {
       "ItemUsed": "PF1 ha resuelto el uso del objeto.",
