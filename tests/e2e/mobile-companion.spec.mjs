@@ -85,7 +85,7 @@ test.describe("recorridos críticos de Mobile Companion", () => {
     await expect(overlay).toBeHidden({ timeout: 2600 });
   });
 
-  test("mapa táctico localiza al personaje, oculta enemigos y confirma movimiento", async ({ page }) => {
+  test("mapa táctico representa relaciones visibles y confirma movimiento", async ({ page }) => {
     await openPreview(page, "tab=map&duration=350");
     await expect(page.locator("canvas")).toHaveCount(0);
     await expect(page.getByText("Cripta de los Susurros")).toBeVisible();
@@ -93,8 +93,8 @@ test.describe("recorridos críticos de Mobile Companion", () => {
     await expect(page.locator('.mc-map-token[title^="Lysandra"]')).toBeVisible();
     await expect(page.locator('.mc-map-token[data-relation="self"]')).toHaveCount(1);
     await expect(page.locator('.mc-map-token[data-relation="ally"]')).toHaveCount(1);
-    await expect(page.locator('.mc-map-token[data-relation="enemy"]')).toHaveCount(0);
-    await expect(page.getByText("Esqueleto")).toHaveCount(0);
+    await expect(page.locator('.mc-map-token[data-relation="enemy"]')).toHaveCount(1);
+    await expect(page.locator('.mc-map-token[title^="Esqueleto"]')).toBeVisible();
     await expect(page.locator(".mc-map-geometry")).toBeVisible();
     await expect(page.locator('.mc-map-wall[data-wall-id="preview-wall"]')).toHaveCount(1);
     await expect(page.locator('.mc-map-wall[data-wall-id="preview-door"] .mc-map-door-marker')).toHaveCount(1);

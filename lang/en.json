@@ -43,10 +43,11 @@
       "Restoring": "Mobile Companion: restoring the canvas..."
     },
     "Map": {
-      "Abstract": "Safe abstract view", "Allies": "Allies", "Center": "Center", "ConfirmMove": "Confirm",
+        "Abstract": "Safe abstract view", "Allies": "Allies", "Center": "Center", "ConfirmMove": "Confirm",
+        "Enemies": "Enemies",
       "Destination": "Destination", "Doors": "Doors", "Grid": "Tactical grid", "Legend": "Map legend", "Move": "Move",
       "MoveComplete": "Movement complete", "MoveCompleteDetail": "Current position: {position}",
-      "Movement": "Movement", "Position": "Position", "Scale": "Scale per cell", "Scene": "Active scene",
+        "Movement": "Movement", "Neutrals": "Neutrals", "Position": "Position", "Scale": "Scale per cell", "Scene": "Active scene",
       "SelectCell": "Select a cell", "Walls": "Barriers", "You": "You",
       "State": {
         "InvalidScene": "The active scene does not expose usable dimensions.",

@@ -187,6 +187,8 @@
             <div class="mc-map-legend" aria-label="{{localize "MOBILE_COMPANION.Map.Legend"}}">
               <span><i class="mc-legend-token is-own"></i>{{localize "MOBILE_COMPANION.Map.You"}}</span>
               <span><i class="mc-legend-token is-ally"></i>{{localize "MOBILE_COMPANION.Map.Allies"}}</span>
+              <span><i class="mc-legend-token is-enemy"></i>{{localize "MOBILE_COMPANION.Map.Enemies"}}</span>
+              <span><i class="mc-legend-token is-neutral"></i>{{localize "MOBILE_COMPANION.Map.Neutrals"}}</span>
               {{#if map.geometry.available}}<span><i class="mc-legend-wall"></i>{{localize "MOBILE_COMPANION.Map.Walls"}}</span>{{/if}}
               {{#if map.geometry.hasDoors}}<span><i class="mc-legend-door"></i>{{localize "MOBILE_COMPANION.Map.Doors"}}</span>{{/if}}
               {{#unless map.background}}<span><i class="fa-solid fa-eye-slash"></i>{{localize "MOBILE_COMPANION.Map.Abstract"}}</span>{{/unless}}

@@ -2404,6 +2404,8 @@ body.mobile-companion-mode :is(
 .mc-legend-token { width: 9px; height: 9px; border: 2px solid; border-radius: 50%; }
 .mc-legend-token.is-own { color: #efc45e; background: #8a5223; }
 .mc-legend-token.is-ally { color: #69b9a4; background: #285d55; }
+.mc-legend-token.is-enemy { color: #d46658; background: #6c211c; }
+.mc-legend-token.is-neutral { color: #aaa396; background: #56524b; }
 .mc-legend-wall { width: 14px; border-top: 3px solid #dec99e; }
 .mc-legend-door { width: 10px; height: 10px; border: 2px solid #ead49e; background: #1a140d; }
 

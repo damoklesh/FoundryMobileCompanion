@@ -18,7 +18,7 @@ Módulo mini-POC para usar Pathfinder 1e desde un teléfono sin crear un cliente
 - Reacción a la reasignación o eliminación del personaje del usuario.
 - Siete vistas operativas: Principal, Mapa, Ataques, Inventario, Habilidades, Conjuros y Chat.
 - Mapa táctico abstracto 9×9 basado exclusivamente en `Scene`, `TokenDocument` y la configuración del grid, compatible con `core.noCanvas`.
-- Localización del token propio mediante coordenadas humanas (`E9`), aliados autorizados y exclusión conservadora de enemigos y tokens ocultos.
+- Localización del token propio mediante coordenadas humanas (`E9`), aliados Friendly o asignados a jugadores y, con Canvas activo, enemigos/neutrales que Foundry marca realmente visibles.
 - Movimiento del token propio con selección de destino, previsualización de distancia y confirmación mediante `TokenDocument.move()`.
 - Sincronización del mapa mediante hooks documentales de escenas y tokens, sin polling ni `canvasReady`.
 - Fondo estático opcional, desactivado por defecto y controlado por el GM mediante **Permitir arte de mapa en Mobile Companion**.
@@ -40,7 +40,7 @@ Módulo mini-POC para usar Pathfinder 1e desde un teléfono sin crear un cliente
 - Duración del feedback configurable por cliente entre 1 y 5 segundos.
 - UI responsive inspirada en la maqueta medieval, con soporte para safe areas y orientación horizontal.
 
-Fuera del alcance actual: editar equipamiento, render WebGL del mapa, enemigos/fog/visión, grids hexagonales, reglas avanzadas de movimiento, gestión avanzada del combate, presets de dados, envío/edición de chat, aplicación nativa, REST, backend y WebSocket propio.
+Fuera del alcance actual: editar equipamiento, render WebGL propio del mapa, percepción completa de enemigos/fog/visión con `noCanvas`, grids hexagonales, reglas avanzadas de movimiento, gestión avanzada del combate, presets de dados, envío/edición de chat, aplicación nativa, REST, backend y WebSocket propio.
 
 ## Requisitos
 
@@ -119,11 +119,11 @@ Si el módulo no aparece, revisa que la carpeta se llame `mobile-companion`, que
 
 Mobile Companion nunca busca otro Actor ni eleva permisos: utiliza exclusivamente el personaje asignado en `game.user.character`.
 
-### Privacidad del mapa táctico (VIS-1)
+### Privacidad del mapa táctico
 
-El mapa construye su modelo desde los `TokenDocument` de la escena, pero aplica `TacticalVisibilityPolicy` antes de entregar ningún token a la vista. En esta fase solo incorpora el token propio y aliados amistosos para los que el usuario posee permiso de observador. Los tokens `hidden`, los aliados con el estado `invisible`, los hostiles y los neutrales quedan completamente fuera del modelo; no se ocultan mediante CSS.
+El mapa construye su modelo desde los `TokenDocument` de la escena, pero aplica `TacticalVisibilityPolicy` antes de entregar ningún token a la vista. El token propio siempre aparece. Los personajes asignados a jugadores y los tokens Friendly se clasifican como aliados sin exigir permiso `OBSERVER` sobre su Actor. Los tokens `hidden` de un jugador normal quedan completamente fuera del modelo; no se ocultan mediante CSS.
 
-Los enemigos se mantienen deliberadamente desactivados con `core.noCanvas`: sin el subsistema de percepción de Foundry no hay una respuesta fiable para LOS, paredes, oscuridad, rango y modos de detección. No se infieren sentidos a partir de nombres de conjuros o dotes. Los cambios de token, escena y `ActiveEffect` actualizan el mapa mediante hooks, sin polling.
+Con Canvas preparado, aliados, enemigos y neutrales se incluyen únicamente cuando `Token.object.visible` contiene el resultado positivo de percepción calculado por Foundry; una criatura invisible con resultado `false` desaparece. Con `core.noCanvas`, los aliados no ocultos ni invisibles siguen disponibles, pero enemigos y neutrales permanecen deliberadamente desactivados: sin el subsistema de percepción no hay una respuesta fiable para LOS, paredes, oscuridad, rango y modos de detección. No se infieren sentidos a partir de nombres de conjuros o dotes. Los cambios de token, escena y `ActiveEffect` actualizan el mapa mediante hooks, sin polling.
 
 ### Walls, puertas y obstáculos tácticos
 

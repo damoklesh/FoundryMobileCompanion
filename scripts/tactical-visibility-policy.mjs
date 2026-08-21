@@ -1,16 +1,34 @@
 export class TacticalVisibilityPolicy {
   constructor({
     user = globalThis.game?.user,
+    users = globalThis.game?.users,
+    canvasRef = () => globalThis.canvas,
     friendlyDisposition = globalThis.CONST?.TOKEN_DISPOSITIONS?.FRIENDLY ?? 1,
     hostileDisposition = globalThis.CONST?.TOKEN_DISPOSITIONS?.HOSTILE ?? -1
   } = {}) {
     this.user = user;
+    this.users = users;
+    this.canvasRef = canvasRef;
     this.friendlyDisposition = friendlyDisposition;
     this.hostileDisposition = hostileDisposition;
   }
 
+  playerActorIds() {
+    const users = Array.isArray(this.users)
+      ? this.users
+      : Array.isArray(this.users?.contents)
+        ? this.users.contents
+        : typeof this.users?.values === "function"
+          ? [...this.users.values()]
+          : [];
+    return new Set(users
+      .filter((user) => !user?.isGM && user?.character?.id)
+      .map((user) => user.character.id));
+  }
+
   relation(observerToken, targetToken) {
     if (observerToken?.id && observerToken.id === targetToken?.id) return "self";
+    if (targetToken?.actorId && this.playerActorIds().has(targetToken.actorId)) return "ally";
     if (targetToken?.disposition === this.friendlyDisposition) return "ally";
     if (targetToken?.disposition === this.hostileDisposition) return "enemy";
     return "neutral";
@@ -20,19 +38,22 @@ export class TacticalVisibilityPolicy {
     return Boolean(token?.actor?.statuses?.has?.("invisible"));
   }
 
-  canObserveActor(token) {
-    const actor = token?.actor;
-    if (!actor) return false;
-    if (typeof actor.testUserPermission === "function") {
-      return Boolean(actor.testUserPermission(this.user, "OBSERVER"));
-    }
-    return Boolean(actor.isOwner);
+  canvasVisibility(token) {
+    const canvas = this.canvasRef?.();
+    if (canvas?.ready !== true) return null;
+    const visible = token?.object?.visible;
+    return typeof visible === "boolean" ? visible : null;
   }
 
   canDetect(observerToken, targetToken) {
+    const canvasVisible = this.canvasVisibility(targetToken);
+    if (canvasVisible !== null) return canvasVisible;
+
+    // Without Canvas there is no trustworthy LOS/detection-mode result. Keep
+    // hostiles and neutrals fail-closed, while allowing safe allied awareness.
     if (this.relation(observerToken, targetToken) !== "ally") return false;
     if (this.isInvisible(targetToken)) return false;
-    return this.canObserveActor(targetToken);
+    return true;
   }
 
   canDisplay(observerToken, targetToken) {
@@ -42,8 +63,8 @@ export class TacticalVisibilityPolicy {
     if (targetToken.hidden && !this.user?.isGM) return false;
     if (observerToken.id === targetToken.id) return true;
 
-    // VIS-1 deliberately fails closed. Hostiles and neutrals need Foundry's real
-    // LOS/range/detection-mode result, which is not available with noCanvas.
+    // Canvas visibility is used when available. With noCanvas, canDetect keeps
+    // hostiles and neutrals fail-closed and exposes only safe allies.
     return this.canDetect(observerToken, targetToken);
   }
 }

@@ -15,7 +15,7 @@ globalThis.game = {
   }
 };
 
-function fixture({ background = false, geometry = false } = {}) {
+function fixture({ background = false, geometry = false, canvasReady = false } = {}) {
   const grid = {
     isSquare: true,
     type: 1,
@@ -39,7 +39,7 @@ function fixture({ background = false, geometry = false } = {}) {
     id: "actor-2",
     img: "ally.webp",
     statuses: new Set(),
-    testUserPermission: (_user, level) => level === "OBSERVER"
+    testUserPermission: () => false
   };
   const enemyActor = { id: "actor-3", statuses: new Set(), testUserPermission: () => true };
   const invisibleAllyActor = {
@@ -72,6 +72,7 @@ function fixture({ background = false, geometry = false } = {}) {
     height: 1,
     disposition: 1,
     texture: { src: "thorgar-token.webp" },
+    object: { visible: true },
     parent: scene,
     canUserModify: () => true,
     async move(point) {
@@ -83,34 +84,44 @@ function fixture({ background = false, geometry = false } = {}) {
   };
   const ally = {
     id: "token-2", actorId: allyActor.id, actor: allyActor, name: "Lysandra",
-    x: 200, y: 650, width: 1, height: 1, disposition: 1, hidden: false, parent: scene
+    x: 200, y: 650, width: 1, height: 1, disposition: 1, hidden: false, object: { visible: true }, parent: scene
   };
   const enemy = {
     id: "token-3", actorId: enemyActor.id, actor: enemyActor, name: "Esqueleto",
-    x: 350, y: 600, width: 1, height: 1, disposition: -1, hidden: false, parent: scene
+    x: 350, y: 600, width: 1, height: 1, disposition: -1, hidden: false, object: { visible: true }, parent: scene
   };
   const hiddenAlly = {
     id: "token-4", actorId: "actor-4", actor: allyActor, name: "Aliado oculto",
-    x: 400, y: 600, width: 1, height: 1, disposition: 1, hidden: true, parent: scene
+    x: 400, y: 600, width: 1, height: 1, disposition: 1, hidden: true, object: { visible: true }, parent: scene
   };
   const invisibleAlly = {
     id: "token-5", actorId: invisibleAllyActor.id, actor: invisibleAllyActor, name: "Aliado invisible",
-    x: 250, y: 600, width: 1, height: 1, disposition: 1, hidden: false, parent: scene
+    x: 250, y: 600, width: 1, height: 1, disposition: 1, hidden: false, object: { visible: false }, parent: scene
   };
   const neutral = {
     id: "token-6", actorId: neutralActor.id, actor: neutralActor, name: "Mercader neutral",
-    x: 300, y: 550, width: 1, height: 1, disposition: 0, hidden: false, parent: scene
+    x: 300, y: 550, width: 1, height: 1, disposition: 0, hidden: false, object: { visible: true }, parent: scene
   };
   const hiddenEnemy = {
     id: "token-7", actorId: enemyActor.id, actor: enemyActor, name: "Enemigo oculto",
-    x: 350, y: 550, width: 1, height: 1, disposition: -1, hidden: true, parent: scene
+    x: 350, y: 550, width: 1, height: 1, disposition: -1, hidden: true, object: { visible: true }, parent: scene
   };
   scene.tokens = [own, ally, enemy, hiddenAlly, invisibleAlly, neutral, hiddenEnemy];
-  const gameRef = { user: globalThis.game.user, scenes: { current: scene } };
+  const gameRef = {
+    user: globalThis.game.user,
+    users: [{ id: "user-1", isGM: false, character: actor }],
+    scenes: { current: scene }
+  };
+  const visibilityPolicy = new TacticalVisibilityPolicy({
+    user: gameRef.user,
+    users: gameRef.users,
+    canvasRef: () => ({ ready: canvasReady })
+  });
   const adapter = new FoundryTacticalMapAdapter(actor, {
     gameRef,
     backgroundEnabled: () => background,
-    geometryEnabled: () => geometry
+    geometryEnabled: () => geometry,
+    visibilityPolicy
   });
   return {
     actor, allyActor, scene, own, ally, enemy, hiddenAlly, invisibleAlly, neutral, hiddenEnemy, moves, adapter
@@ -143,10 +154,12 @@ test("centra una ventana 9x9 y la mantiene dentro de los límites", () => {
   assert.equal(service.viewport({ i: 19, j: 19 }, 9).columnStart, 11);
 });
 
-test("la política VIS-1 muestra personaje y aliados permitidos sin revelar otros tokens", () => {
+test("sin Canvas muestra self y aliados seguros sin exigir permiso OBSERVER", () => {
   const { own, ally, enemy, hiddenAlly, invisibleAlly, neutral, hiddenEnemy } = fixture();
   const policy = new TacticalVisibilityPolicy({
     user: globalThis.game.user,
+    users: [{ isGM: false, character: { id: "actor-player" } }],
+    canvasRef: () => ({ ready: false }),
     friendlyDisposition: 1,
     hostileDisposition: -1
   });
@@ -161,9 +174,27 @@ test("la política VIS-1 muestra personaje y aliados permitidos sin revelar otro
   assert.equal(policy.canDisplay(own, hiddenAlly), false);
   assert.equal(policy.canDisplay(own, invisibleAlly), false);
   assert.equal(policy.canDisplay(own, hiddenEnemy), false);
+  assert.equal(policy.relation(own, { ...enemy, id: "assigned", actorId: "actor-player" }), "ally");
 });
 
-test("construye el DTO abstracto centrado en E9 sin revelar enemigos", () => {
+test("con Canvas preparado delega en token.object.visible para aliados, enemigos y neutrales", () => {
+  const { own, ally, enemy, hiddenAlly, invisibleAlly, neutral, hiddenEnemy } = fixture();
+  const policy = new TacticalVisibilityPolicy({
+    user: globalThis.game.user,
+    canvasRef: () => ({ ready: true }),
+    friendlyDisposition: 1,
+    hostileDisposition: -1
+  });
+  assert.equal(policy.canDisplay(own, own), true);
+  assert.equal(policy.canDisplay(own, ally), true);
+  assert.equal(policy.canDisplay(own, enemy), true);
+  assert.equal(policy.canDisplay(own, neutral), true);
+  assert.equal(policy.canDisplay(own, invisibleAlly), false);
+  assert.equal(policy.canDisplay(own, hiddenAlly), false);
+  assert.equal(policy.canDisplay(own, hiddenEnemy), false);
+});
+
+test("sin Canvas construye el DTO centrado en E9 sin revelar enemigos", () => {
   const { adapter } = fixture();
   const map = adapter.getMap();
   assert.equal(map.available, true);
@@ -189,6 +220,20 @@ test("construye el DTO abstracto centrado en E9 sin revelar enemigos", () => {
   );
   assert.equal(map.background, null);
   assert.equal(map.movementSpeed, 30);
+});
+
+test("con Canvas activo incorpora aliados y enemigos que Foundry marca visibles", () => {
+  const map = fixture({ canvasReady: true }).adapter.getMap();
+  assert.deepEqual(
+    map.visibleTokens.map(({ name, relation }) => ({ name, relation })),
+    [
+      { name: "Thorgar", relation: "self" },
+      { name: "Lysandra", relation: "ally" },
+      { name: "Esqueleto", relation: "enemy" },
+      { name: "Mercader neutral", relation: "neutral" }
+    ]
+  );
+  assert.equal(map.visibleTokens.some(({ name }) => name === "Aliado invisible"), false);
 });
 
 test("un aliado desaparece del modelo al adquirir invisibilidad", () => {
@@ -258,7 +303,7 @@ test("TokenMovementService rechaza tokens ajenos y grids no cuadrados", async ()
   await assert.rejects(() => movement.move(scene, own, { i: 1, j: 1 }), /cuadrículas cuadradas/);
 });
 
-test("el mapa no depende del canvas ni de canvasReady", async () => {
+test("el mapa funciona sin Canvas y no depende del hook canvasReady", async () => {
   const sources = await Promise.all([
     "scripts/grid-coordinate-service.mjs",
     "scripts/tactical-visibility-policy.mjs",
@@ -268,5 +313,8 @@ test("el mapa no depende del canvas ni de canvasReady", async () => {
     "scripts/adapters/tactical-geometry-adapter.mjs",
     "scripts/adapters/foundry-tactical-map-adapter.mjs"
   ].map((file) => readFile(file, "utf8")));
-  assert.doesNotMatch(sources.join("\n"), /canvasReady|globalThis\.canvas|\bcanvas\.|token\.object\.visible/);
+  assert.doesNotMatch(sources.join("\n"), /Hooks\.on\(["']canvasReady|Hooks\.once\(["']canvasReady/);
+  const map = fixture({ canvasReady: false }).adapter.getMap();
+  assert.equal(map.available, true);
+  assert.deepEqual(map.visibleTokens.map(({ relation }) => relation), ["self", "ally"]);
 });

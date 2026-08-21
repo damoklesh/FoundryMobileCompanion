@@ -55,7 +55,10 @@ export class FoundryTacticalMapAdapter {
     this.game = gameRef;
     this.viewportSize = viewportSize;
     this.backgroundEnabled = backgroundEnabled ?? (() => false);
-    this.visibility = visibilityPolicy ?? new TacticalVisibilityPolicy({ user: gameRef?.user });
+    this.visibility = visibilityPolicy ?? new TacticalVisibilityPolicy({
+      user: gameRef?.user,
+      users: gameRef?.users
+    });
     this.movement = movementService ?? new TokenMovementService({ actor, user: gameRef?.user });
     this.geometry = geometryAdapter ?? new TacticalGeometryAdapter({ enabled: geometryEnabled ?? (() => false) });
   }
