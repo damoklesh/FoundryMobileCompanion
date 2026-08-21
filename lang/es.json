@@ -16,6 +16,7 @@
       "Use": "Usar"
     },
     "Attacks": { "Melee": "Cuerpo a cuerpo", "Ranged": "A distancia" },
+    "Combat": { "InCombat": "En combate", "Round": "Ronda {round}", "UpNext": "Eres el siguiente", "GetReady": "Prepárate", "YourTurn": "Tu turno", "EndTurn": "Finalizar turno", "Ended": "Combate terminado", "EndTurnError": "No se pudo finalizar tu turno." },
     "Chat": {
       "Attack": "Ataque",
       "Damage": "Daño",
@@ -140,6 +141,12 @@
         "Hint": "Permite activar desde Mobile Companion el sensor de movimiento para lanzar un d20. Requiere HTTPS y puede solicitar permiso.",
         "Name": "Activar Shake to Roll"
       },
+      "EnableCombatMode": { "Hint": "Muestra el estado del combate y los controles de turno.", "Name": "Activar modo combate" },
+      "EnableCombatHaptics": { "Hint": "Usa vibración opcional cuando se acerca tu turno.", "Name": "Activar vibración de combate" },
+      "EnableCombatTurnOverlay": { "Hint": "Muestra un aviso breve cuando cambia tu turno.", "Name": "Activar aviso de turno" },
+      "EnableDynamicPortraitStates": { "Hint": "Resuelve variantes opcionales del retrato según vida y estados normalizados.", "Name": "Activar estados dinámicos del retrato" },
+      "PortraitWoundedThreshold": { "Hint": "Proporción de vida por debajo de la que se usa el retrato herido.", "Name": "Umbral de retrato herido" },
+      "PortraitCriticalThreshold": { "Hint": "Proporción de vida por debajo de la que se usa el retrato crítico.", "Name": "Umbral de retrato crítico" },
       "ForceMobile": {
         "Hint": "Abre Mobile Companion aunque el dispositivo no cumpla la detección automática de pantalla táctil estrecha.",
         "Name": "Forzar modo móvil"

@@ -1,4 +1,4 @@
-<div class="mc-shell">
+<div class="mc-shell {{combat.cssClass}}">
   <div class="mc-ornament mc-ornament-top" aria-hidden="true">
     <span></span><i class="fa-solid fa-diamond"></i><span></span>
   </div>
@@ -6,6 +6,14 @@
   <button class="mc-exit" type="button" data-action="exitMobile" aria-label="{{localize "MOBILE_COMPANION.Actions.Exit"}}" title="{{localize "MOBILE_COMPANION.Actions.Exit"}}">
     <i class="fa-solid fa-display" aria-hidden="true"></i>
   </button>
+
+  {{#if combat}}{{#if combat.appMode}}
+    <section class="mc-combat-dock" data-phase="{{combat.phase}}" aria-live="polite">
+      <i class="fa-solid {{#if combat.canEndTurn}}fa-bolt{{else}}fa-shield-halved{{/if}}" aria-hidden="true"></i>
+      <span><strong>{{combat.phaseLabel}}</strong>{{#if combat.round}}<small>{{localize "MOBILE_COMPANION.Combat.Round" round=combat.round}}</small>{{/if}}</span>
+      {{#if combat.canEndTurn}}<button type="button" class="mc-combat-end" data-action="endCombatTurn"><i class="fa-solid fa-forward-step"></i>{{localize "MOBILE_COMPANION.Combat.EndTurn"}}</button>{{/if}}
+    </section>
+  {{/if}}{{/if}}
 
   <main class="mc-content {{#unless view.main}}mc-content-list{{/unless}}">
     {{#if error}}
@@ -18,7 +26,7 @@
       {{#if view.main}}
         <header class="mc-hero" aria-labelledby="mc-character-name">
           <img class="mc-hero-backdrop" src="{{actor.image}}" alt="" aria-hidden="true">
-          <div class="mc-portrait-frame">
+          <div class="mc-portrait-frame is-portrait-{{actor.portraitState}}">
             <img class="mc-portrait" src="{{actor.image}}" alt="{{actor.name}}">
             <span class="mc-portrait-crest" aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></span>
           </div>

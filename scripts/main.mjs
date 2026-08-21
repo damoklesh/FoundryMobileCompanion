@@ -12,6 +12,11 @@ import { PF1Adapter } from "./pf1-adapter.mjs";
 import { ShakeRoll } from "./rolls/shake-roll.mjs";
 import { Dice3DService } from "./services/dice-3d-service.mjs";
 import { ShakeToRollService } from "./services/shake-to-roll-service.mjs";
+import { FoundryCombatStateService } from "./foundry-combat-state-service.mjs";
+import { CombatCueService } from "./combat-cue-service.mjs";
+import { CombatTurnOverlay } from "./combat-turn-overlay.mjs";
+import { PortraitStateService, normalizePortraitThresholds } from "./portrait-state-service.mjs";
+import { PortraitVariantResolver } from "./portrait-variant-resolver.mjs";
 
 const MODULE_ID = "mobile-companion";
 const MOBILE_QUERY = "(max-width: 900px) and (pointer: coarse)";
@@ -82,6 +87,41 @@ Hooks.once("init", () => {
     onChange: (enabled) => mobileApp?.onShakePreferenceChanged(enabled)
   });
 
+  game.settings.register(MODULE_ID, "enableCombatMode", {
+    name: "MOBILE_COMPANION.Settings.EnableCombatMode.Name",
+    hint: "MOBILE_COMPANION.Settings.EnableCombatMode.Hint",
+    scope: "client", config: true, type: Boolean, default: true,
+    onChange: () => mobileApp?.onCombatChanged()
+  });
+  game.settings.register(MODULE_ID, "enableCombatHaptics", {
+    name: "MOBILE_COMPANION.Settings.EnableCombatHaptics.Name",
+    hint: "MOBILE_COMPANION.Settings.EnableCombatHaptics.Hint",
+    scope: "client", config: true, type: Boolean, default: true
+  });
+  game.settings.register(MODULE_ID, "enableCombatTurnOverlay", {
+    name: "MOBILE_COMPANION.Settings.EnableCombatTurnOverlay.Name",
+    hint: "MOBILE_COMPANION.Settings.EnableCombatTurnOverlay.Hint",
+    scope: "client", config: true, type: Boolean, default: true
+  });
+  game.settings.register(MODULE_ID, "enableDynamicPortraitStates", {
+    name: "MOBILE_COMPANION.Settings.EnableDynamicPortraitStates.Name",
+    hint: "MOBILE_COMPANION.Settings.EnableDynamicPortraitStates.Hint",
+    scope: "client", config: true, type: Boolean, default: false,
+    onChange: () => mobileApp?.render({ force: true })
+  });
+  game.settings.register(MODULE_ID, "portraitWoundedThreshold", {
+    name: "MOBILE_COMPANION.Settings.PortraitWoundedThreshold.Name",
+    hint: "MOBILE_COMPANION.Settings.PortraitWoundedThreshold.Hint",
+    scope: "client", config: true, type: Number, default: 0.5,
+    range: { min: 0.01, max: 0.99, step: 0.01 }, onChange: () => mobileApp?.render({ force: true })
+  });
+  game.settings.register(MODULE_ID, "portraitCriticalThreshold", {
+    name: "MOBILE_COMPANION.Settings.PortraitCriticalThreshold.Name",
+    hint: "MOBILE_COMPANION.Settings.PortraitCriticalThreshold.Hint",
+    scope: "client", config: true, type: Number, default: 0.2,
+    range: { min: 0.01, max: 0.98, step: 0.01 }, onChange: () => mobileApp?.render({ force: true })
+  });
+
   game.settings.register(MODULE_ID, "showMapBackground", {
     name: "MOBILE_COMPANION.Settings.MapBackground.Name",
     hint: "MOBILE_COMPANION.Settings.MapBackground.Hint",
@@ -140,6 +180,15 @@ Hooks.on("updateScene", () => mobileApp?.onTacticalMapChanged());
 Hooks.on("createActiveEffect", () => mobileApp?.onTacticalMapChanged());
 Hooks.on("updateActiveEffect", () => mobileApp?.onTacticalMapChanged());
 Hooks.on("deleteActiveEffect", () => mobileApp?.onTacticalMapChanged());
+Hooks.on("createCombat", () => mobileApp?.onCombatChanged());
+Hooks.on("updateCombat", () => mobileApp?.onCombatChanged());
+Hooks.on("deleteCombat", () => mobileApp?.onCombatChanged());
+Hooks.on("createCombatant", () => mobileApp?.onCombatChanged());
+Hooks.on("updateCombatant", () => mobileApp?.onCombatChanged());
+Hooks.on("deleteCombatant", () => mobileApp?.onCombatChanged());
+Hooks.on("combatStart", () => mobileApp?.onCombatChanged());
+Hooks.on("combatTurn", () => mobileApp?.onCombatChanged());
+Hooks.on("combatRound", () => mobileApp?.onCombatChanged());
 Hooks.on("createWall", () => mobileApp?.onTacticalMapChanged());
 Hooks.on("updateWall", () => mobileApp?.onTacticalMapChanged());
 Hooks.on("deleteWall", () => mobileApp?.onTacticalMapChanged());
@@ -188,9 +237,29 @@ async function syncMobileMode({ notify = false } = {}) {
   } else {
     const dice3d = new Dice3DService();
     const shakeToRollService = new ShakeToRollService();
+    const combatService = new FoundryCombatStateService({ actor });
+    const combatCueService = new CombatCueService({
+      overlay: new CombatTurnOverlay({ labels: {
+        getReady: game.i18n.localize("MOBILE_COMPANION.Combat.GetReady"),
+        upNext: game.i18n.localize("MOBILE_COMPANION.Combat.UpNext"),
+        yourTurn: game.i18n.localize("MOBILE_COMPANION.Combat.YourTurn")
+      } }),
+      enableHaptics: () => game.settings.get(MODULE_ID, "enableCombatHaptics"),
+      enableOverlay: () => game.settings.get(MODULE_ID, "enableCombatTurnOverlay")
+    });
     appOptions = {
       overlayDuration: game.settings.get(MODULE_ID, "overlayDuration"),
       shakeToRollService,
+      combatService: game.settings.get(MODULE_ID, "enableCombatMode") ? combatService : null,
+      combatCueService: game.settings.get(MODULE_ID, "enableCombatMode") ? combatCueService : null,
+      portraitResolver: game.settings.get(MODULE_ID, "enableDynamicPortraitStates") ? (summary, adapter) => {
+        const flags = actor.flags?.[MODULE_ID] ?? {};
+        let thresholds;
+        try { thresholds = normalizePortraitThresholds({ wounded: game.settings.get(MODULE_ID, "portraitWoundedThreshold"), critical: game.settings.get(MODULE_ID, "portraitCriticalThreshold") }); }
+        catch { thresholds = { wounded: 0.5, critical: 0.2 }; }
+        const state = PortraitStateService.resolve({ ...adapter.getPortraitContext?.(), thresholds });
+        return { state, image: PortraitVariantResolver.resolve({ actorImage: summary.image, state, variants: flags.portraitVariants }) };
+      } : null,
       adapters: {
         summary: new PF1Adapter(actor),
         attacks: new PF1AttackAdapter(actor),

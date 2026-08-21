@@ -102,6 +102,16 @@ export class PF1Adapter {
     };
   }
 
+  getPortraitContext() {
+    const statuses = new Set(this.actor.statuses ?? []);
+    const tags = [];
+    if (["shaken", "frightened", "panicked", "cowering"].some((id) => statuses.has(id))) tags.push("fear");
+    if (["fatigued", "exhausted"].some((id) => statuses.has(id))) tags.push("fatigue");
+    if (statuses.has("unconscious") || statuses.has("dying")) tags.push("unconscious");
+    if (statuses.has("dead")) tags.push("dead");
+    return { currentHp: this.actor.system?.attributes?.hp?.value, maxHp: this.actor.system?.attributes?.hp?.max, tags };
+  }
+
   async rollSave(saveId) {
     if (!SAVE_IDS.has(saveId)) {
       throw new RangeError(`Salvación PF1 no válida: ${saveId}`);

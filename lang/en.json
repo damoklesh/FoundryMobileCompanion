@@ -6,6 +6,7 @@
       "RemoveFavorite": "Remove from favorites", "Rest": "Rest", "Roll": "Roll", "Save": "Save", "Use": "Use"
     },
     "Attacks": { "Melee": "Melee", "Ranged": "Ranged" },
+    "Combat": { "InCombat": "In combat", "Round": "Round {round}", "UpNext": "You are next", "GetReady": "Get ready", "YourTurn": "Your turn", "EndTurn": "End turn", "Ended": "Combat ended", "EndTurnError": "Your turn could not be ended." },
     "Chat": { "Attack": "Attack", "Damage": "Damage", "Hidden": "Content hidden by Foundry", "ReadOnly": "Read-only chat; send messages from the Foundry interface." },
     "Dice": {
       "Add": "Add", "Empty": "Select at least one die", "Eyebrow": "Free roll",
@@ -94,6 +95,12 @@
         "Hint": "Allows Mobile Companion to enable the motion sensor for rolling a d20. Requires HTTPS and may request permission.",
         "Name": "Enable Shake to Roll"
       },
+      "EnableCombatMode": { "Hint": "Shows combat state and turn controls in Mobile Companion.", "Name": "Enable combat mode" },
+      "EnableCombatHaptics": { "Hint": "Use optional vibration cues when your turn approaches.", "Name": "Enable combat haptics" },
+      "EnableCombatTurnOverlay": { "Hint": "Show a brief overlay when your turn changes.", "Name": "Enable combat turn overlay" },
+      "EnableDynamicPortraitStates": { "Hint": "Resolve an optional portrait variant from HP and normalized conditions.", "Name": "Enable dynamic portrait states" },
+      "PortraitWoundedThreshold": { "Hint": "HP ratio below which the wounded portrait is selected.", "Name": "Wounded portrait threshold" },
+      "PortraitCriticalThreshold": { "Hint": "HP ratio below which the critical portrait is selected.", "Name": "Critical portrait threshold" },
       "ForceMobile": {
         "Hint": "Open Mobile Companion even when the device does not match the automatic narrow touchscreen detection.",
         "Name": "Force mobile mode"

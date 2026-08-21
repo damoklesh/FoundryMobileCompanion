@@ -145,7 +145,8 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
       restActor: MobileCompanionApp.#onRestActor,
       useAttack: MobileCompanionApp.#onUseAttack,
       useItem: MobileCompanionApp.#onUseItem,
-      useSpell: MobileCompanionApp.#onUseSpell
+      useSpell: MobileCompanionApp.#onUseSpell,
+      endCombatTurn: MobileCompanionApp.#onEndCombatTurn
     }
   };
 
@@ -173,6 +174,10 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
   #mapSelectedOffset = null;
   #mapRefreshRequested = false;
   #mapRefreshPromise = null;
+  #combatService;
+  #combatCueService;
+  #combatState = null;
+  #portraitResolver;
 
   constructor({
     adapter = null,
@@ -183,6 +188,9 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
     actionFeedbackOverlay = null,
     genericRollOverlay = null,
     shakeToRollService = null,
+    combatService = null,
+    combatCueService = null,
+    portraitResolver = null,
     overlayDuration = 1800
   } = {}, options = {}) {
     super(options);
@@ -206,6 +214,10 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
       duration: overlayDuration
     });
     this.#shakeToRollService = shakeToRollService;
+    this.#combatService = combatService;
+    this.#combatCueService = combatCueService;
+    this.#combatState = this.#combatService?.getState?.() ?? null;
+    this.#portraitResolver = portraitResolver;
     this.#shakeToRollService?.setTrigger?.(() => this.#executeShakeRoll());
     this.#shakeToRollService?.setStateChange?.(() => this.render({ force: true }));
   }
@@ -232,6 +244,9 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
     if (!this.#adapters.summary) return { ...context, error: this.#error, tabs, view };
 
     try {
+      const nextCombatState = this.#combatService?.getState?.() ?? null;
+      this.#combatCueService?.handleTransition(this.#combatState, nextCombatState);
+      this.#combatState = nextCombatState;
       const summary = this.#adapters.summary.getSummary();
       const statuses = summary.statuses ?? [];
       const statusColumns = splitStatuses(statuses);
@@ -249,6 +264,18 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
           { id: "will", icon: "fa-brain", label: game.i18n.localize("MOBILE_COMPANION.Saves.Will"), value: signed(summary.saves.will) }
         ]
       };
+      if (this.#portraitResolver) {
+        const portrait = this.#portraitResolver(summary, this.#adapters.summary);
+        actor.image = portrait?.image ?? actor.image;
+        actor.portraitState = portrait?.state ?? "normal";
+      }
+      if (nextCombatState) {
+        result.combat = {
+          ...nextCombatState,
+          cssClass: nextCombatState.appMode === "combat" ? `is-combat is-combat-${nextCombatState.phase}` : "",
+          phaseLabel: game.i18n.localize(nextCombatState.phase === "activeTurn" ? "MOBILE_COMPANION.Combat.YourTurn" : nextCombatState.phase === "upNext" ? "MOBILE_COMPANION.Combat.UpNext" : "MOBILE_COMPANION.Combat.InCombat")
+        };
+      }
 
       const result = {
         ...context,
@@ -445,6 +472,13 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
       this.#mapRefreshPromise = null;
     });
     return this.#mapRefreshPromise;
+  }
+
+  async onCombatChanged() {
+    const next = this.#combatService?.getState?.() ?? null;
+    this.#combatCueService?.handleTransition(this.#combatState, next);
+    this.#combatState = next;
+    await this.render({ force: true });
   }
 
   async onShakePreferenceChanged(enabled) {
@@ -729,6 +763,16 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
     await this.#runAction(target, () => this.#adapters.inventory?.useItem(target.dataset.itemId));
   }
 
+  static async #onEndCombatTurn(_event, target) {
+    if (!this.#combatService || target.disabled) return;
+    setBusy(target, true);
+    try { await this.#combatService.endOwnTurn(); }
+    catch (error) {
+      console.error("Mobile Companion | No se pudo finalizar el turno", error);
+      ui.notifications.error(game.i18n.localize("MOBILE_COMPANION.Combat.EndTurnError"));
+    } finally { setBusy(target, false); }
+  }
+
   async #runAction(target, operation) {
     setBusy(target, true);
     try {
@@ -748,6 +792,7 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
     this.#rollResultOverlay.destroy();
     this.#actionFeedbackOverlay.destroy();
     this.#genericRollOverlay.destroy();
+    this.#combatCueService?.destroy?.();
     return super._onClose(options);
   }
 
