@@ -106,6 +106,8 @@ export class FoundryTacticalMapAdapter {
           y: Number(token.y) || 0,
           gridX: offset.j,
           gridY: offset.i,
+          viewportX: offset.j - viewport.columnStart,
+          viewportY: offset.i - viewport.rowStart,
           disposition: Number(token.disposition) || 0,
           relation,
           ...relationPresentation(relation),
@@ -116,7 +118,16 @@ export class FoundryTacticalMapAdapter {
           own: relation === "self"
         };
       })
-      .filter(({ offset }) => coordinates.contains(offset));
+      .filter(({ offset }) => (
+        offset.i >= viewport.rowStart
+        && offset.i < viewport.rowEnd
+        && offset.j >= viewport.columnStart
+        && offset.j < viewport.columnEnd
+      ));
+
+    const tokenByCell = new Map(
+      visibleTokens.map((token) => [`${token.offset.i}:${token.offset.j}`, token])
+    );
 
     const selected = selectedOffset && coordinates.contains(selectedOffset)
       ? { i: Number(selectedOffset.i), j: Number(selectedOffset.j) }
@@ -132,7 +143,7 @@ export class FoundryTacticalMapAdapter {
       const cells = [];
       for (let j = viewport.columnStart; j < viewport.columnEnd; j += 1) {
         const offset = { i, j };
-        const token = visibleTokens.find((candidate) => candidate.offset.i === i && candidate.offset.j === j) ?? null;
+        const token = tokenByCell.get(`${i}:${j}`) ?? null;
         const label = coordinates.label(offset);
         cells.push({
           i,

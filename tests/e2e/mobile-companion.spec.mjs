@@ -113,6 +113,9 @@ test.describe("recorridos críticos de Mobile Companion", () => {
     await expect(page.locator('.mc-map-wall[data-wall-id="preview-wall"]')).toHaveCount(1);
     await expect(page.locator('.mc-map-wall[data-wall-id="preview-door"] .mc-map-door-marker')).toHaveCount(1);
     await expect(page.locator(".mc-map-scene > b")).toHaveText("E9");
+    const selfBefore = await page.locator('.mc-map-token[data-relation="self"]').boundingBox();
+    const allyBefore = await page.locator('.mc-map-token[data-relation="ally"]').boundingBox();
+    await expect(page.locator('.mc-map-token[data-relation="ally"]')).toHaveAttribute("title", /C10$/);
 
     await page.getByRole("button", { name: "Mover" }).click();
     await page.getByRole("gridcell", { name: "F9" }).click();
@@ -120,6 +123,11 @@ test.describe("recorridos críticos de Mobile Companion", () => {
     await page.getByRole("button", { name: "Confirmar" }).click();
     await expect(page.getByRole("status")).toContainText("Posición actual: F9");
     await expect(page.locator(".mc-map-scene > b")).toHaveText("F9");
+    const selfAfter = await page.locator('.mc-map-token[data-relation="self"]').boundingBox();
+    const allyAfter = await page.locator('.mc-map-token[data-relation="ally"]').boundingBox();
+    expect(Math.abs(selfAfter.x - selfBefore.x)).toBeLessThanOrEqual(1);
+    expect(allyBefore.x - allyAfter.x).toBeGreaterThan(20);
+    await expect(page.locator('.mc-map-token[data-relation="ally"]')).toHaveAttribute("title", /C10$/);
     await assertNoHorizontalOverflow(page);
   });
 

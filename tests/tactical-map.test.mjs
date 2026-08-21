@@ -293,6 +293,31 @@ test("selecciona F9, calcula distancia y mueve únicamente el token propio", asy
   assert.equal(adapter.getMap().positionLabel, "F9");
 });
 
+test("al mover el observador mantiene self centrado y desplaza los demás relativamente", async () => {
+  const { adapter } = fixture({ canvasReady: true });
+  const before = adapter.getMap();
+  const ownBefore = before.visibleTokens.find(({ relation }) => relation === "self");
+  const allyBefore = before.visibleTokens.find(({ relation }) => relation === "ally");
+  const enemyBefore = before.visibleTokens.find(({ relation }) => relation === "enemy");
+  assert.deepEqual(
+    [ownBefore.viewportX, allyBefore.viewportX, enemyBefore.viewportX],
+    [4, 2, 5]
+  );
+
+  await adapter.moveOwnToken({ i: 8, j: 6 });
+  const after = adapter.getMap();
+  const ownAfter = after.visibleTokens.find(({ relation }) => relation === "self");
+  const allyAfter = after.visibleTokens.find(({ relation }) => relation === "ally");
+  const enemyAfter = after.visibleTokens.find(({ relation }) => relation === "enemy");
+  assert.equal(after.positionLabel, "G9");
+  assert.deepEqual(
+    [ownAfter.viewportX, allyAfter.viewportX, enemyAfter.viewportX],
+    [4, 0, 3]
+  );
+  assert.equal(allyAfter.gridX, allyBefore.gridX);
+  assert.equal(enemyAfter.gridX, enemyBefore.gridX);
+});
+
 test("TokenMovementService rechaza tokens ajenos y grids no cuadrados", async () => {
   const { actor, scene, enemy } = fixture();
   const movement = new TokenMovementService({ actor, user: globalThis.game.user });

@@ -25,6 +25,7 @@ test("la navegación expone las siete vistas funcionales", () => {
 test("el mapa táctico es documental, seguro y no depende del canvas", () => {
   assert.match(main, /FoundryTacticalMapAdapter/);
   assert.match(main, /Hooks\.on\("updateToken"/);
+  assert.match(main, /Hooks\.on\("stopToken"/);
   assert.match(main, /Hooks\.on\("updateScene"/);
   assert.match(main, /Hooks\.on\("createActiveEffect"/);
   assert.match(main, /Hooks\.on\("updateActiveEffect"/);

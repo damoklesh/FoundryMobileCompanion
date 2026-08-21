@@ -159,6 +159,8 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
   #diceSelection = MobileCompanionApp.#defaultDiceSelection();
   #mapMovementMode = false;
   #mapSelectedOffset = null;
+  #mapRefreshRequested = false;
+  #mapRefreshPromise = null;
 
   constructor({
     adapter = null,
@@ -411,9 +413,26 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
     }
   }
 
-  async onTacticalMapChanged() {
+  async onTacticalMapChanged({ observerMoved = false } = {}) {
+    if (observerMoved) {
+      this.#mapMovementMode = false;
+      this.#mapSelectedOffset = null;
+    }
     if (this.#activeTab !== "map") return;
-    await this.render({ force: true });
+    this.#mapRefreshRequested = true;
+    if (this.#mapRefreshPromise) return this.#mapRefreshPromise;
+
+    this.#mapRefreshPromise = (async () => {
+      do {
+        // Agrupa updateToken/stopToken y deja que Foundry aplique x/y definitivos.
+        await Promise.resolve();
+        this.#mapRefreshRequested = false;
+        await this.render({ force: true });
+      } while (this.#mapRefreshRequested);
+    })().finally(() => {
+      this.#mapRefreshPromise = null;
+    });
+    return this.#mapRefreshPromise;
   }
 
   async onShakePreferenceChanged(enabled) {
@@ -470,7 +489,7 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
       this.#mapMovementMode = false;
       this.#mapSelectedOffset = null;
       if (feedback) this.#actionFeedbackOverlay.show(feedback);
-      await this.render({ force: true });
+      await this.onTacticalMapChanged({ observerMoved: true });
     } catch (error) {
       console.error("Mobile Companion | Error al mover el token", error);
       ui.notifications.error(error.message);

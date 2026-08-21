@@ -151,8 +151,10 @@ function mapView() {
   const startJ = Math.max(0, state.mapPosition.j - 4);
   const columns = Array.from({ length: 9 }, (_, index) => startJ + index);
   const rows = Array.from({ length: 9 }, (_, index) => startI + index);
-  const ally = { i: state.mapPosition.i + 1, j: state.mapPosition.j - 2 };
-  const enemy = { i: state.mapPosition.i - 1, j: state.mapPosition.j + 1 };
+  // Los demás tokens conservan su posición de Scene; al moverse el observador
+  // cambia su posición relativa dentro del viewport centrado.
+  const ally = { i: 9, j: 2 };
+  const enemy = { i: 7, j: 5 };
   const cells = rows.map((i) => `<span class="mc-grid-row" aria-hidden="true">${i + 1}</span>${columns.map((j) => {
     const own = i === state.mapPosition.i && j === state.mapPosition.j;
     const isAlly = i === ally.i && j === ally.j;

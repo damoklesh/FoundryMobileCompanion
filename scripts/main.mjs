@@ -128,7 +128,13 @@ Hooks.on("createChatMessage", (message) => mobileApp?.onChatChanged({ isNew: tru
 Hooks.on("updateChatMessage", () => mobileApp?.onChatChanged({ isNew: false }));
 Hooks.on("deleteChatMessage", () => mobileApp?.onChatChanged({ isNew: false }));
 Hooks.on("createToken", () => mobileApp?.onTacticalMapChanged());
-Hooks.on("updateToken", () => mobileApp?.onTacticalMapChanged());
+Hooks.on("updateToken", (token, changes) => mobileApp?.onTacticalMapChanged({
+  observerMoved: token?.actorId === mobileApp.actorId
+    && Boolean(changes && ("x" in changes || "y" in changes))
+}));
+Hooks.on("stopToken", (token) => mobileApp?.onTacticalMapChanged({
+  observerMoved: token?.actorId === mobileApp.actorId
+}));
 Hooks.on("deleteToken", () => mobileApp?.onTacticalMapChanged());
 Hooks.on("updateScene", () => mobileApp?.onTacticalMapChanged());
 Hooks.on("createActiveEffect", () => mobileApp?.onTacticalMapChanged());
