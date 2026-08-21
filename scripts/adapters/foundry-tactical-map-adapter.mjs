@@ -3,6 +3,7 @@ import { GridCoordinateService } from "../grid-coordinate-service.mjs";
 import { TacticalVisibilityPolicy } from "../tactical-visibility-policy.mjs";
 import { TokenMovementService } from "../token-movement-service.mjs";
 import { TacticalGeometryAdapter } from "./tactical-geometry-adapter.mjs";
+import { resolveTacticalBackground } from "../tactical-background-geometry.mjs";
 
 function localize(key, fallback, data = null) {
   const i18n = globalThis.game?.i18n;
@@ -31,14 +32,6 @@ function relationPresentation(relation) {
     case "enemy": return { relationClass: "is-enemy", relationIcon: "fa-skull" };
     default: return { relationClass: "is-neutral", relationIcon: "fa-circle-question" };
   }
-}
-
-function staticBackgroundSource(scene) {
-  const thumbnail = scene?.thumb ?? scene?.thumbnail;
-  if (thumbnail) return thumbnail;
-  const source = scene?.background?.src;
-  if (!source || /\.(?:mp4|m4v|webm|ogv)(?:$|[?#])/i.test(source)) return null;
-  return source;
 }
 
 function neutralState(code, scene = null) {
@@ -175,7 +168,6 @@ export class FoundryTacticalMapAdapter {
     }
 
     const backgroundAllowed = Boolean(this.backgroundEnabled(scene));
-    const backgroundSource = backgroundAllowed ? staticBackgroundSource(scene) : null;
     const gridDistance = Number(scene.grid?.distance) || 0;
     const movementSpeed = Number(
       this.actor.getRollData?.()?.attributes?.speed?.land?.total
@@ -201,13 +193,7 @@ export class FoundryTacticalMapAdapter {
         viewBox: `0 0 ${viewport.visibleColumns} ${viewport.visibleRows}`,
         segments: geometrySegments
       },
-      background: backgroundSource ? {
-        src: backgroundSource,
-        widthPercent: (viewport.totalColumns / viewport.visibleColumns) * 100,
-        heightPercent: (viewport.totalRows / viewport.visibleRows) * 100,
-        leftPercent: -(viewport.columnStart / viewport.visibleColumns) * 100,
-        topPercent: -(viewport.rowStart / viewport.visibleRows) * 100
-      } : null,
+      background: backgroundAllowed ? resolveTacticalBackground(scene, coordinates, viewport) : null,
       movement: {
         active: Boolean(movementMode),
         canMove,

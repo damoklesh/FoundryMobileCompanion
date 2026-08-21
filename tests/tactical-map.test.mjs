@@ -256,13 +256,38 @@ test("la geometría local solo aparece cuando el GM la autoriza", () => {
 
 test("solo incorpora el fondo estático cuando el GM lo permite", () => {
   assert.equal(fixture().adapter.getMap().background, null);
-  const background = fixture({ background: true }).adapter.getMap().background;
+  const enabled = fixture({ background: true });
+  enabled.scene.thumb = "thumb.png";
+  const background = enabled.adapter.getMap().background;
   assert.equal(background.src, "crypt.webp");
   assert.equal(background.widthPercent > 100, true);
 
   const video = fixture({ background: true });
   video.scene.background.src = "animated-map.webm";
-  assert.equal(video.adapter.getMap().background, null);
+  video.scene.thumb = "thumb.png";
+  assert.equal(video.adapter.getMap().background.src, "thumb.png");
+
+  const noFallback = fixture({ background: true });
+  noFallback.scene.background.src = "animated-map.webm";
+  noFallback.scene.thumb = null;
+  noFallback.scene.thumbnail = null;
+  assert.equal(noFallback.adapter.getMap().background, null);
+});
+
+test("el fondo comparte el origen y viewport de la grid", () => {
+  const topLeft = fixture({ background: true });
+  topLeft.own.x = 100;
+  topLeft.own.y = 200;
+  const first = topLeft.adapter.getMap().background;
+  assert.equal(first.leftPercent, 0);
+  assert.equal(first.topPercent, 0);
+
+  const edge = fixture({ background: true });
+  edge.own.x = 1050;
+  edge.own.y = 1150;
+  const last = edge.adapter.getMap().background;
+  assert.equal(last.leftPercent, -(11 / 9) * 100);
+  assert.equal(last.topPercent, -(11 / 9) * 100);
 });
 
 test("expone estados seguros para escena ausente, token ausente y grid no soportado", () => {

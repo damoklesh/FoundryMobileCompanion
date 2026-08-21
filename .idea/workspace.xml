@@ -4,24 +4,7 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="b0b0f512-383d-4441-84d5-8869962596f4" name="Changes" comment="Fixed tactical map">
-      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/dev/preview-app.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/dev/preview-app.mjs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lang/en.json" beforeDir="false" afterPath="$PROJECT_DIR$/lang/en.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lang/es.json" beforeDir="false" afterPath="$PROJECT_DIR$/lang/es.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/module.json" beforeDir="false" afterPath="$PROJECT_DIR$/module.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/package-lock.json" beforeDir="false" afterPath="$PROJECT_DIR$/package-lock.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/package.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/scripts/main.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/main.mjs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/scripts/mobile-companion-app.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/mobile-companion-app.mjs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/styles/mobile-companion.css" beforeDir="false" afterPath="$PROJECT_DIR$/styles/mobile-companion.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/templates/mobile-companion.hbs" beforeDir="false" afterPath="$PROJECT_DIR$/templates/mobile-companion.hbs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/tests/e2e/mobile-companion.spec.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/tests/e2e/mobile-companion.spec.mjs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/tests/e2e/mobile-companion.spec.mjs-snapshots/mobile-main-mobile-landscape-win32.png" beforeDir="false" afterPath="$PROJECT_DIR$/tests/e2e/mobile-companion.spec.mjs-snapshots/mobile-main-mobile-landscape-win32.png" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/tests/e2e/mobile-companion.spec.mjs-snapshots/mobile-main-mobile-portrait-win32.png" beforeDir="false" afterPath="$PROJECT_DIR$/tests/e2e/mobile-companion.spec.mjs-snapshots/mobile-main-mobile-portrait-win32.png" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/tests/mobile-companion-app.test.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/tests/mobile-companion-app.test.mjs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/tests/ui-contract.test.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/tests/ui-contract.test.mjs" afterDir="false" />
-    </list>
+    <list default="true" id="b0b0f512-383d-4441-84d5-8869962596f4" name="Changes" comment="Fix tactical map icons" />
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -33,29 +16,35 @@
   <component name="Git.Settings">
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
+  <component name="GithubPullRequestsUISettings"><![CDATA[{
+  "selectedUrlAndAccountId": {
+    "url": "https://github.com/damoklesh/FoundryMobileCompanion.git",
+    "accountId": "35f34b46-ac3d-4690-afca-9561844d5c04"
+  }
+}]]></component>
   <component name="McpProjectServerCommands">
     <commands />
     <urls />
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.3462885383728105" />
-      <entry key="MS500" value="1.9346633572290113" />
-      <entry key="S2" value="3.3498120610472206" />
-      <entry key="S5" value="4.5645109945669" />
-      <entry key="S10" value="5.196466188716958" />
-      <entry key="S30" value="5.71087891064931" />
-      <entry key="S60" value="5.921196291434616" />
-      <entry key="M2" value="6.631284831420981" />
-      <entry key="M5" value="12.54041564738463" />
-      <entry key="M10" value="52.04828873709465" />
-      <entry key="M15" value="115.14092897000862" />
-      <entry key="M30" value="315.58123223817194" />
-      <entry key="H1" value="606.714076675901" />
-      <entry key="H2" value="948.2991152823723" />
-      <entry key="H4" value="1368.9080854539236" />
-      <entry key="D1" value="2317.7827078809514" />
-      <entry key="W1" value="2616.0417757318555" />
+      <entry key="MS100" value="1.7664247958260733" />
+      <entry key="MS500" value="3.917026325686068" />
+      <entry key="S2" value="5.328468034039668" />
+      <entry key="S5" value="5.835687795277008" />
+      <entry key="S10" value="6.455179151621572" />
+      <entry key="S30" value="7.805445120736398" />
+      <entry key="S60" value="14.151264081246689" />
+      <entry key="M2" value="55.47969939359892" />
+      <entry key="M5" value="173.8322024250999" />
+      <entry key="M10" value="260.4830913989625" />
+      <entry key="M15" value="298.56058501970483" />
+      <entry key="M30" value="342.43857945192485" />
+      <entry key="H1" value="368.4745554798317" />
+      <entry key="H2" value="434.1595880072921" />
+      <entry key="H4" value="750.3444809005744" />
+      <entry key="D1" value="2600.3756197954926" />
+      <entry key="W1" value="3502.5856880326223" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -77,23 +66,23 @@
       <entry key="W1" value="0.0" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="1.0309730208354284" />
-      <entry key="MS500" value="1.6653792716321882" />
-      <entry key="S2" value="3.2340155204246823" />
-      <entry key="S5" value="4.50991330281764" />
-      <entry key="S10" value="5.167438180690648" />
-      <entry key="S30" value="5.700777396259816" />
-      <entry key="S60" value="5.916084212685538" />
-      <entry key="M2" value="6.628688177954219" />
-      <entry key="M5" value="12.539181164522903" />
-      <entry key="M10" value="52.046994164244445" />
-      <entry key="M15" value="115.13941806427779" />
-      <entry key="M30" value="315.57960626893765" />
-      <entry key="H1" value="606.7127390561607" />
-      <entry key="H2" value="948.298180163355" />
-      <entry key="H4" value="1368.9074661857499" />
-      <entry key="D1" value="2317.782548179426" />
-      <entry key="W1" value="2616.04175036244" />
+      <entry key="MS100" value="1.5443146056631465" />
+      <entry key="MS500" value="3.767253933656586" />
+      <entry key="S2" value="5.279744547477023" />
+      <entry key="S5" value="5.815024865281383" />
+      <entry key="S10" value="6.4444913235518015" />
+      <entry key="S30" value="7.801692456314993" />
+      <entry key="S60" value="14.148951099767663" />
+      <entry key="M2" value="55.477101501845574" />
+      <entry key="M5" value="173.8295007881586" />
+      <entry key="M10" value="260.4811298930971" />
+      <entry key="M15" value="298.55909821219007" />
+      <entry key="M30" value="342.437732759577" />
+      <entry key="H1" value="368.47410023256293" />
+      <entry key="H2" value="434.1593047172452" />
+      <entry key="H4" value="750.3442038178857" />
+      <entry key="D1" value="2600.375449211228" />
+      <entry key="W1" value="3502.5856552335613" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -265,7 +254,39 @@
       <option name="project" value="LOCAL" />
       <updated>1787271213440</updated>
     </task>
-    <option name="localTasksCounter" value="17" />
+    <task id="LOCAL-00017" summary="Added 3D dice and shake roll">
+      <option name="closed" value="true" />
+      <created>1787272467303</created>
+      <option name="number" value="00017" />
+      <option name="presentableId" value="LOCAL-00017" />
+      <option name="project" value="LOCAL" />
+      <updated>1787272467303</updated>
+    </task>
+    <task id="LOCAL-00018" summary="Fix tactical map movement">
+      <option name="closed" value="true" />
+      <created>1787274402900</created>
+      <option name="number" value="00018" />
+      <option name="presentableId" value="LOCAL-00018" />
+      <option name="project" value="LOCAL" />
+      <updated>1787274402900</updated>
+    </task>
+    <task id="LOCAL-00019" summary="Fix tactical map icons">
+      <option name="closed" value="true" />
+      <created>1787275652130</created>
+      <option name="number" value="00019" />
+      <option name="presentableId" value="LOCAL-00019" />
+      <option name="project" value="LOCAL" />
+      <updated>1787275652130</updated>
+    </task>
+    <task id="LOCAL-00020" summary="Fix tactical map icons">
+      <option name="closed" value="true" />
+      <created>1787278427387</created>
+      <option name="number" value="00020" />
+      <option name="presentableId" value="LOCAL-00020" />
+      <option name="project" value="LOCAL" />
+      <updated>1787278427387</updated>
+    </task>
+    <option name="localTasksCounter" value="21" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -287,6 +308,9 @@
     <MESSAGE value="Added walls to tactical map" />
     <MESSAGE value="Added critc/fail dialog. &#10;Added HP edit&#10;Added Status" />
     <MESSAGE value="Fixed tactical map" />
-    <option name="LAST_COMMIT_MESSAGE" value="Fixed tactical map" />
+    <MESSAGE value="Added 3D dice and shake roll" />
+    <MESSAGE value="Fix tactical map movement" />
+    <MESSAGE value="Fix tactical map icons" />
+    <option name="LAST_COMMIT_MESSAGE" value="Fix tactical map icons" />
   </component>
 </project>
