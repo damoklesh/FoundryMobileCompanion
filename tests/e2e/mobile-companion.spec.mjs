@@ -15,7 +15,41 @@ async function assertNoHorizontalOverflow(page) {
   expect(viewport.scrollWidth).toBeLessThanOrEqual(viewport.innerWidth);
 }
 
+async function readLayout(page) {
+  return page.evaluate(() => {
+    const rect = (selector) => { const node = document.querySelector(selector); if (!node) return null; const r = node.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, width: r.width, height: r.height }; };
+    const layers = [...document.querySelectorAll("*")].filter((node) => { const style = getComputedStyle(node); const r = node.getBoundingClientRect(); return ["fixed", "absolute"].includes(style.position) && r.width >= innerWidth * .8 && r.height >= innerHeight * .8 && style.display !== "none"; }).map((node) => ({ tag: node.tagName, className: node.className, zIndex: getComputedStyle(node).zIndex, pointerEvents: getComputedStyle(node).pointerEvents }));
+    return { viewport: { width: innerWidth, height: innerHeight, visualWidth: visualViewport?.width ?? innerWidth, visualHeight: visualViewport?.height ?? innerHeight }, app: rect("#mobile-companion"), shell: rect(".mc-shell"), content: rect(".mc-content"), tabs: rect(".mc-tabs"), layers, center: document.elementsFromPoint(innerWidth / 2, innerHeight / 2).slice(0, 6).map((n) => `${n.tagName}.${n.className}`) };
+  });
+}
+
+async function assertLayoutContract(page) {
+  const layout = await readLayout(page);
+  try {
+    expect(layout.app.width).toBeLessThanOrEqual(layout.viewport.visualWidth + 2);
+    expect(layout.app.height).toBeLessThanOrEqual(layout.viewport.visualHeight + 2);
+    expect(layout.tabs?.height).toBeGreaterThanOrEqual(50);
+    expect(layout.tabs?.height).toBeLessThanOrEqual(110);
+    expect(layout.content.bottom).toBeLessThanOrEqual(layout.tabs.top + 2);
+    expect(layout.viewport.width - await page.evaluate(() => document.documentElement.scrollWidth)).toBeGreaterThanOrEqual(0);
+  } catch (error) {
+    console.error("Mobile Companion layout diagnostic", layout);
+    throw error;
+  }
+}
+
 test.describe("recorridos críticos de Mobile Companion", () => {
+  test("contrato geométrico conserva contenido y navegación en viewports móviles", async ({ page }) => {
+    for (const width of [360, 390, 412, 744]) {
+      await page.setViewportSize({ width, height: width === 744 ? 872 : 800 });
+      await openPreview(page, "tab=inventory");
+      await assertLayoutContract(page);
+      const tabs = page.locator(".mc-tabs");
+      await expect(tabs).toBeVisible();
+      await page.locator(".mc-content").evaluate((node) => { node.scrollTop = node.scrollHeight; });
+      await assertLayoutContract(page);
+    }
+  });
   test("el modo inmersivo oculta el chrome de Foundry y restaura desktop", async ({ page }) => {
     await openPreview(page);
     await expect(page.locator("body")).toHaveClass(/mobile-companion-mode/);

@@ -18,6 +18,7 @@ import { CombatTurnOverlay } from "./combat-turn-overlay.mjs";
 import { PortraitStateService, normalizePortraitThresholds } from "./portrait-state-service.mjs";
 import { PortraitVariantResolver } from "./portrait-variant-resolver.mjs";
 import { FoundryTokenTargetingService } from "./foundry-token-targeting-service.mjs";
+import { FoundryResolutionWarningSuppressor } from "./foundry-resolution-warning-suppressor.mjs";
 
 const MODULE_ID = "mobile-companion";
 const MOBILE_QUERY = "(max-width: 900px) and (pointer: coarse)";
@@ -26,6 +27,7 @@ let mobileApp = null;
 let mediaQuery = null;
 const lightweightMode = new MobileLightweightModeService();
 const mobileUiIsolation = new MobileUiIsolationService();
+const resolutionWarningSuppressor = new FoundryResolutionWarningSuppressor();
 
 Hooks.once("init", () => {
   game.settings.register(MODULE_ID, "forceMobile", {
@@ -36,6 +38,11 @@ Hooks.once("init", () => {
     type: Boolean,
     default: false,
     onChange: () => syncMobileMode()
+  });
+  game.settings.register(MODULE_ID, "suppressMinimumResolutionWarning", {
+    name: "MOBILE_COMPANION.Settings.SuppressResolution.Name",
+    hint: "MOBILE_COMPANION.Settings.SuppressResolution.Hint",
+    scope: "client", config: true, type: Boolean, default: true
   });
 
   game.settings.register(MODULE_ID, "lightweightMode", {
@@ -56,6 +63,9 @@ Hooks.once("init", () => {
     config: false,
     type: Object,
     default: {}
+  });
+  game.settings.register(MODULE_ID, "quickActions", {
+    scope: "client", config: false, type: Object, default: {}
   });
 
   game.settings.register(MODULE_ID, "overlayDuration", {
@@ -213,6 +223,8 @@ function shouldUseMobileMode() {
 async function syncMobileMode({ notify = false } = {}) {
   const mobileMode = shouldUseMobileMode();
   mobileUiIsolation.sync(mobileMode);
+  if (mobileMode && game.settings.get(MODULE_ID, "suppressMinimumResolutionWarning")) resolutionWarningSuppressor.start();
+  else resolutionWarningSuppressor.stop();
   if (!mobileMode) {
     if (mobileApp) await mobileApp.close({ animate: false });
     mobileApp = null;

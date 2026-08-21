@@ -7,6 +7,7 @@
     },
     "Attacks": { "Melee": "Melee", "Ranged": "Ranged" },
     "Portrait": { "ConfigTitle": "Dynamic Portraits", "Browse": "Browse", "Normal": "Normal", "Wounded": "Wounded", "Critical": "Critical", "Fear": "Fear", "Fatigue": "Fatigue", "Unconscious": "Unconscious", "Dead": "Dead" },
+    "QuickActions": { "Title": "Quick Actions", "Empty": "Assign", "Unavailable": "Unavailable", "Picker": "Choose quick action", "Save": "Saving throw", "Skill": "Skill", "Attack": "Attack", "Spell": "Spell", "Item": "Item" },
     "Combat": { "InCombat": "In combat", "Round": "Round {round}", "UpNext": "You are next", "GetReady": "Get ready", "YourTurn": "Your turn", "EndTurn": "End turn", "Ended": "Combat ended", "EndTurnError": "Your turn could not be ended." },
     "TacticalTargeting": { "Target": "Target", "Untarget": "Remove target", "Targeted": "Targeted", "Actions": "Actions", "Attacks": "Attacks", "Spells": "Spells", "NoActions": "No available actions.", "TargetUnavailable": "This target is no longer available.", "TargetingUnsupported": "Native targeting is unavailable while the canvas is disabled.", "ExecuteError": "The contextual action could not be executed." },
     "Chat": { "Attack": "Attack", "Damage": "Damage", "Hidden": "Content hidden by Foundry", "ReadOnly": "Read-only chat; send messages from the Foundry interface." },
@@ -108,6 +109,7 @@
         "Hint": "Open Mobile Companion even when the device does not match the automatic narrow touchscreen detection.",
         "Name": "Force mobile mode"
       },
+      "SuppressResolution": { "Hint": "Hide only Foundry's minimum resolution warning while Mobile Companion is active.", "Name": "Suppress minimum resolution warning" },
       "LightweightMode": {
         "Hint": "Disables the WebGL canvas in mobile mode and reloads once. Uncheck it to restore the canvas in this browser.",
         "Name": "Automatic mobile lightweight mode"

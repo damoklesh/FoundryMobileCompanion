@@ -4,6 +4,7 @@ import { normalizedText, signed } from "./adapters/adapter-utils.mjs";
 import { CUSTOM_DICE_SIDES } from "./adapters/foundry-roll-adapter.mjs";
 import { GenericRollOverlay } from "./generic-roll-overlay.mjs";
 import { RollResultOverlay } from "./roll-result-overlay.mjs";
+import { QuickActionStore } from "./quick-action-store.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -150,10 +151,17 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
       toggleTarget: MobileCompanionApp.#onToggleTarget,
       openTargetMenu: MobileCompanionApp.#onOpenTargetMenu,
       closeTargetMenu: MobileCompanionApp.#onCloseTargetMenu,
+      removeTarget: MobileCompanionApp.#onRemoveTarget,
       openPortraitConfig: MobileCompanionApp.#onOpenPortraitConfig,
       closePortraitConfig: MobileCompanionApp.#onClosePortraitConfig,
       savePortraitConfig: MobileCompanionApp.#onSavePortraitConfig,
       browsePortrait: MobileCompanionApp.#onBrowsePortrait
+      ,clearPortrait: MobileCompanionApp.#onClearPortrait
+      ,openQuickActionPicker: MobileCompanionApp.#onOpenQuickActionPicker
+      ,closeQuickActionPicker: MobileCompanionApp.#onCloseQuickActionPicker
+      ,chooseQuickAction: MobileCompanionApp.#onChooseQuickAction
+      ,removeQuickAction: MobileCompanionApp.#onRemoveQuickAction
+      ,executeQuickAction: MobileCompanionApp.#onExecuteQuickAction
     }
   };
 
@@ -170,6 +178,7 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
   #chatStickToBottom = true;
   #chatScrollTop = 0;
   #favoriteStore;
+  #quickActionStore;
   #rollResultOverlay;
   #actionFeedbackOverlay;
   #genericRollOverlay;
@@ -187,12 +196,14 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
   #portraitResolver;
   #targetMenuToken = null;
   #portraitConfigOpen = false;
+  #quickActionPickerSlot = null;
 
   constructor({
     adapter = null,
     adapters = null,
     error = null,
     favoriteStore = null,
+    quickActionStore = null,
     rollResultOverlay = null,
     actionFeedbackOverlay = null,
     genericRollOverlay = null,
@@ -206,6 +217,7 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
     this.#adapters = adapters ?? (adapter ? { summary: adapter } : {});
     this.#error = error;
     this.#favoriteStore = favoriteStore ?? new FavoriteStore();
+    this.#quickActionStore = quickActionStore ?? new QuickActionStore();
     this.#rollResultOverlay = rollResultOverlay ?? new RollResultOverlay({
       duration: overlayDuration,
       labels: {
@@ -298,6 +310,8 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
       }
       if (this.#portraitConfigOpen) result.portraitConfig = this.#portraitConfigContext();
       if (view.main && this.#shakeToRollService) result.shake = shakeContext(this.#shakeToRollService);
+      if (view.main) result.quickActions = this.#quickActionsContext();
+      if (this.#quickActionPickerSlot !== null) result.quickActionPicker = this.#quickActionPickerContext();
       if (this.#diceBuilderOpen) result.diceBuilder = this.#diceContext();
       if (this.#healthEditorOpen) result.healthEditor = { value: summary.hp.value, max: summary.hp.max };
       if (view.skills) result.skills = this.#skillsContext();
@@ -320,6 +334,32 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
 
   #favorites(domain) {
     return this.#favoriteStore.list(this.actorId, domain);
+  }
+
+  #quickActionsContext() {
+    const actions = this.#quickActionStore.list(this.actorId);
+    return { slots: actions.map((action, slot) => ({ ...this.#resolveQuickAction(action), slot, action })) };
+  }
+
+  #resolveQuickAction(action) {
+    if (!action) return { empty: true, label: "+", detail: game.i18n.localize("MOBILE_COMPANION.QuickActions.Empty") };
+    const candidates = this.#quickActionCandidates();
+    const match = candidates.find((candidate) => candidate.kind === action.kind
+      && ["saveId", "skillId", "itemId", "actionId"].every((key) => !action[key] || candidate[key] === action[key]));
+    return { ...(match ?? { label: game.i18n.localize("MOBILE_COMPANION.QuickActions.Unavailable"), unavailable: true }), empty: false, action };
+  }
+
+  #quickActionCandidates() {
+    const saves = ["fort", "ref", "will"].map((saveId) => ({ kind: "save", saveId, label: game.i18n.localize(`MOBILE_COMPANION.Saves.${saveId === "fort" ? "Fortitude" : saveId === "ref" ? "Reflex" : "Will"}`), detail: game.i18n.localize("MOBILE_COMPANION.QuickActions.Save") }));
+    const skills = this.#adapters.skills?.listSkills?.().map((row) => ({ kind: "skill", skillId: row.id, label: row.name, detail: game.i18n.localize("MOBILE_COMPANION.QuickActions.Skill") })) ?? [];
+    const attacks = this.#adapters.attacks?.listAttacks?.().filter((row) => row.usable !== false).map((row) => ({ kind: "attack", itemId: row.itemId, actionId: row.actionId, label: row.displayName, detail: game.i18n.localize("MOBILE_COMPANION.QuickActions.Attack") })) ?? [];
+    const spells = this.#adapters.spells?.listSpells?.({}).filter((row) => row.castable !== false).map((row) => ({ kind: "spell", itemId: row.itemId, label: row.name, detail: game.i18n.localize("MOBILE_COMPANION.QuickActions.Spell") })) ?? [];
+    const items = this.#adapters.inventory?.listItems?.().filter((row) => row.usable !== false).map((row) => ({ kind: "inventoryItem", itemId: row.itemId ?? row.id, label: row.name, detail: game.i18n.localize("MOBILE_COMPANION.QuickActions.Item") })) ?? [];
+    return [...saves, ...skills, ...attacks, ...spells, ...items].map((candidate) => ({ ...candidate, serialized: JSON.stringify(candidate) }));
+  }
+
+  #quickActionPickerContext() {
+    return { slot: this.#quickActionPickerSlot, candidates: this.#quickActionCandidates() };
   }
 
   #skillsContext() {
@@ -419,21 +459,13 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
     const root = this.element;
     root?.querySelectorAll?.(".mc-map-token-portrait[data-token-id]").forEach((token) => {
       if (token.closest?.(".mc-map-token.is-self")) return;
-      let timer = null; let consumed = false; let startX = 0; let startY = 0;
-      const cancel = () => { if (timer) clearTimeout(timer); timer = null; };
-      token.addEventListener("pointerdown", (event) => {
-        consumed = false; startX = event.clientX; startY = event.clientY;
-        timer = setTimeout(() => { timer = null; consumed = true; this.#targetMenuToken = token.dataset.tokenId; this.render({ force: true }); }, 500);
-      });
-      token.addEventListener("pointermove", (event) => { if (Math.hypot(event.clientX - startX, event.clientY - startY) > 10) cancel(); });
-      token.addEventListener("pointercancel", cancel);
-      token.addEventListener("pointerleave", cancel);
-      token.addEventListener("pointerup", cancel);
       token.addEventListener("click", (event) => {
         event.preventDefault(); event.stopPropagation();
-        if (consumed) { consumed = false; return; }
         const targeting = this.#adapters.map?.targeting;
-        if (targeting?.supported?.()) { targeting.toggle(token.dataset.tokenId); this.onTacticalMapChanged(); }
+        if (!targeting?.supported?.()) { ui.notifications.warn(game.i18n.localize("MOBILE_COMPANION.TacticalTargeting.TargetingUnsupported")); return; }
+        targeting.replaceWith(token.dataset.tokenId);
+        this.#targetMenuToken = token.dataset.tokenId;
+        this.onTacticalMapChanged();
       });
     });
     root?.querySelectorAll?.("[data-mc-search]").forEach((input) => {
@@ -537,7 +569,7 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
     const tabId = target.dataset.tabId;
     if (!TAB_DEFINITIONS.some(([id]) => id === tabId)) return;
     this.#activeTab = tabId;
-    if (tabId !== "map") this.#targetMenuToken = null;
+    this.#closeTransientUi();
     if (tabId !== "map") {
       this.#mapMovementMode = false;
       this.#mapSelectedOffset = null;
@@ -648,6 +680,7 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
 
   static async #onOpenHealthEditor() {
     if (!this.#adapters.summary?.updateHealth || !this.#adapters.summary.actor?.isOwner) return;
+    this.#closeTransientUi();
     this.#healthEditorOpen = true;
     await this.render({ force: true });
   }
@@ -707,6 +740,7 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
   }
 
   static async #onOpenDiceBuilder() {
+    this.#closeTransientUi();
     this.#diceSelection = MobileCompanionApp.#defaultDiceSelection();
     this.#diceBuilderOpen = true;
     await this.render({ force: true });
@@ -852,8 +886,14 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
     this.#targetMenuToken = null;
     await this.render({ force: true });
   }
+  static async #onRemoveTarget() {
+    const tokenId = this.#targetMenuToken;
+    this.#targetMenuToken = null;
+    if (tokenId) this.#adapters.map?.targeting?.release?.(tokenId);
+    await this.render({ force: true });
+  }
 
-  static async #onOpenPortraitConfig() { if (this.#adapters.summary?.actor?.isOwner) { this.#portraitConfigOpen = true; await this.render({ force: true }); } }
+  static async #onOpenPortraitConfig() { if (this.#adapters.summary?.actor?.isOwner) { this.#closeTransientUi(); this.#portraitConfigOpen = true; await this.render({ force: true }); } }
   static async #onClosePortraitConfig() { this.#portraitConfigOpen = false; await this.render({ force: true }); }
   static async #onSavePortraitConfig() {
     const actor = this.#adapters.summary?.actor;
@@ -870,6 +910,58 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
     const input = this.element?.querySelector?.(`[data-portrait-state="${target.dataset.state}"]`);
     new FilePicker({ type: "image", current: input?.value ?? "", callback: (path) => { if (input) input.value = path; } }).render(true);
   }
+  static async #onClearPortrait(_event, target) {
+    const input = this.element?.querySelector?.(`[data-portrait-state="${target.dataset.state}"]`);
+    if (input) input.value = "";
+  }
+
+  static async #onOpenQuickActionPicker(_event, target) {
+    this.#quickActionPickerSlot = Number(target.dataset.slot);
+    if (!Number.isInteger(this.#quickActionPickerSlot) || this.#quickActionPickerSlot < 0 || this.#quickActionPickerSlot > 2) return;
+    this.#closeTransientUi({ keepQuickPicker: true });
+    await this.render({ force: true });
+  }
+
+  static async #onCloseQuickActionPicker() {
+    this.#quickActionPickerSlot = null;
+    await this.render({ force: true });
+  }
+
+  static async #onChooseQuickAction(_event, target) {
+    const slot = this.#quickActionPickerSlot;
+    if (slot === null) return;
+    const action = JSON.parse(target.dataset.quickAction);
+    await this.#quickActionStore.set(this.actorId, slot, action);
+    this.#quickActionPickerSlot = null;
+    await this.render({ force: true });
+  }
+
+  static async #onRemoveQuickAction(_event, target) {
+    await this.#quickActionStore.remove(this.actorId, Number(target.dataset.slot));
+    await this.render({ force: true });
+  }
+
+  static async #onExecuteQuickAction(_event, target) {
+    const action = this.#quickActionStore.list(this.actorId)[Number(target.dataset.slot)];
+    const resolved = this.#resolveQuickAction(action);
+    if (!action || resolved.unavailable) {
+      ui.notifications.warn(game.i18n.localize("MOBILE_COMPANION.QuickActions.Unavailable"));
+      return;
+    }
+    if (action.kind === "save") return this.#runRoll(target, () => this.#adapters.summary?.rollSave(action.saveId));
+    if (action.kind === "skill") return this.#runRoll(target, () => this.#adapters.skills?.rollSkill(action.skillId));
+    if (action.kind === "attack") { target.dataset.itemId = action.itemId; target.dataset.actionId = action.actionId; return this.#onUseAttack(null, target); }
+    if (action.kind === "spell") { target.dataset.itemId = action.itemId; return this.#onUseSpell(null, target); }
+    return this.#runAction(target, () => this.#adapters.inventory?.useItem(action.itemId));
+  }
+
+  #closeTransientUi({ keepQuickPicker = false } = {}) {
+    this.#diceBuilderOpen = false;
+    this.#healthEditorOpen = false;
+    this.#portraitConfigOpen = false;
+    this.#targetMenuToken = null;
+    if (!keepQuickPicker) this.#quickActionPickerSlot = null;
+  }
 
   async #runAction(target, operation) {
     setBusy(target, true);
@@ -885,6 +977,7 @@ export class MobileCompanionApp extends HandlebarsApplicationMixin(ApplicationV2
   }
 
   _onClose(options) {
+    this.#closeTransientUi();
     this.#shakeToRollService?.setStateChange?.(null);
     this.#shakeToRollService?.disable?.();
     this.#rollResultOverlay.destroy();

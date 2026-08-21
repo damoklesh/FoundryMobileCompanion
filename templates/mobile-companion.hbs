@@ -71,6 +71,21 @@
           </div>
         </section>
 
+        <section class="mc-quick-actions" aria-labelledby="mc-quick-actions-heading">
+          <div class="mc-section-title"><span></span><h2 id="mc-quick-actions-heading">{{localize "MOBILE_COMPANION.QuickActions.Title"}}</h2><span></span></div>
+          <div class="mc-quick-action-slots">
+            {{#each quickActions.slots}}
+              <button type="button" class="mc-quick-action-slot {{#if empty}}is-empty{{/if}} {{#if unavailable}}is-unavailable{{/if}}" data-action="{{#if empty}}openQuickActionPicker{{else}}executeQuickAction{{/if}}" data-slot="{{slot}}" {{#if unavailable}}disabled{{/if}} aria-label="{{label}}"><i class="fa-solid {{#if empty}}fa-plus{{else}}fa-bolt{{/if}}"></i><strong>{{label}}</strong><small>{{detail}}</small></button>
+            {{/each}}
+          </div>
+          {{#if quickActionPicker}}
+            <div class="mc-quick-action-picker" role="dialog" aria-modal="true" aria-labelledby="mc-quick-action-title">
+              <button class="mc-quick-action-backdrop" type="button" data-action="closeQuickActionPicker" aria-label="{{localize "MOBILE_COMPANION.Actions.Cancel"}}"></button>
+              <section><header><h2 id="mc-quick-action-title">{{localize "MOBILE_COMPANION.QuickActions.Picker"}}</h2><button type="button" data-action="closeQuickActionPicker" aria-label="{{localize "MOBILE_COMPANION.Actions.Cancel"}}"><i class="fa-solid fa-xmark"></i></button></header><div class="mc-quick-action-candidates">{{#each quickActionPicker.candidates}}<button type="button" data-action="chooseQuickAction" data-quick-action="{{serialized}}"><strong>{{label}}</strong><small>{{detail}}</small></button>{{/each}}</div></section>
+            </div>
+          {{/if}}
+        </section>
+
         <section class="mc-character-actions" aria-label="{{localize "MOBILE_COMPANION.Sections.CharacterActions"}}">
           <button type="button" data-action="rollInitiative" aria-label="{{localize "MOBILE_COMPANION.Actions.Initiative"}}" {{#unless canRoll}}disabled{{/unless}}>
             <i class="fa-solid fa-flag-checkered" aria-hidden="true"></i>
@@ -374,13 +389,14 @@
       {{#if map.targetMenu.attacks.length}}<h4>{{localize "MOBILE_COMPANION.TacticalTargeting.Attacks"}}</h4><div class="mc-target-menu-actions">{{#each map.targetMenu.attacks}}<button type="button" data-action="useAttack" data-item-id="{{itemId}}" data-action-id="{{actionId}}">{{name}}</button>{{/each}}</div>{{/if}}
       {{#if map.targetMenu.spells.length}}<h4>{{localize "MOBILE_COMPANION.TacticalTargeting.Spells"}}</h4><div class="mc-target-menu-actions">{{#each map.targetMenu.spells}}<button type="button" data-action="useSpell" data-item-id="{{itemId}}">{{name}}</button>{{/each}}</div>{{/if}}
       {{#unless map.targetMenu.attacks.length}}{{#unless map.targetMenu.spells.length}}<small>{{localize "MOBILE_COMPANION.TacticalTargeting.NoActions"}}</small>{{/unless}}{{/unless}}
+      <footer><button type="button" data-action="removeTarget">{{localize "MOBILE_COMPANION.TacticalTargeting.Untarget"}}</button><button type="button" data-action="closeTargetMenu">{{localize "MOBILE_COMPANION.Actions.Cancel"}}</button></footer>
     </div>
   {{/if}}
 
   {{#if portraitConfig}}
     <div class="mc-portrait-config-dialog" role="dialog" aria-modal="true" aria-labelledby="mc-portrait-config-title">
       <section><header><h2 id="mc-portrait-config-title">{{localize "MOBILE_COMPANION.Portrait.ConfigTitle"}} — {{portraitConfig.actorName}}</h2><button type="button" data-action="closePortraitConfig"><i class="fa-solid fa-xmark"></i></button></header>
-      {{#each portraitConfig.states}}<label><span>{{label}}</span><input data-portrait-state="{{state}}" value="{{value}}"><button type="button" data-action="browsePortrait" data-state="{{state}}">{{localize "MOBILE_COMPANION.Portrait.Browse"}}</button></label>{{/each}}
+      {{#each portraitConfig.states}}<label><span>{{label}}</span><input data-portrait-state="{{state}}" value="{{value}}"><button type="button" data-action="browsePortrait" data-state="{{state}}">{{localize "MOBILE_COMPANION.Portrait.Browse"}}</button><button type="button" data-action="clearPortrait" data-state="{{state}}">{{localize "MOBILE_COMPANION.Actions.Clear"}}</button></label>{{/each}}
       <footer><button type="button" data-action="closePortraitConfig">{{localize "MOBILE_COMPANION.Actions.Cancel"}}</button><button type="button" data-action="savePortraitConfig">{{localize "MOBILE_COMPANION.Actions.Save"}}</button></footer></section>
     </div>
   {{/if}}

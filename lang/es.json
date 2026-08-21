@@ -17,6 +17,7 @@
     },
     "Attacks": { "Melee": "Cuerpo a cuerpo", "Ranged": "A distancia" },
     "Portrait": { "ConfigTitle": "Retratos dinámicos", "Browse": "Examinar", "Normal": "Normal", "Wounded": "Herido", "Critical": "Crítico", "Fear": "Miedo", "Fatigue": "Fatiga", "Unconscious": "Inconsciente", "Dead": "Muerto" },
+    "QuickActions": { "Title": "Acciones rápidas", "Empty": "Asignar", "Unavailable": "No disponible", "Picker": "Elegir acción rápida", "Save": "Salvación", "Skill": "Habilidad", "Attack": "Ataque", "Spell": "Conjuro", "Item": "Objeto" },
     "Combat": { "InCombat": "En combate", "Round": "Ronda {round}", "UpNext": "Eres el siguiente", "GetReady": "Prepárate", "YourTurn": "Tu turno", "EndTurn": "Finalizar turno", "Ended": "Combate terminado", "EndTurnError": "No se pudo finalizar tu turno." },
     "TacticalTargeting": { "Target": "Seleccionar objetivo", "Untarget": "Quitar objetivo", "Targeted": "Objetivo seleccionado", "Actions": "Acciones", "Attacks": "Ataques", "Spells": "Conjuros", "NoActions": "No hay acciones disponibles.", "TargetUnavailable": "Este objetivo ya no está disponible.", "TargetingUnsupported": "El targeting nativo no está disponible con el canvas desactivado.", "ExecuteError": "No se pudo ejecutar la acción contextual." },
     "Chat": {
@@ -154,6 +155,7 @@
         "Hint": "Abre Mobile Companion aunque el dispositivo no cumpla la detección automática de pantalla táctil estrecha.",
         "Name": "Forzar modo móvil"
       },
+      "SuppressResolution": { "Hint": "Oculta el aviso de resoluciÃ³n mÃ­nima de Foundry durante Mobile Companion.", "Name": "Suprimir aviso de resoluciÃ³n mÃ­nima" },
       "LightweightMode": {
         "Hint": "En modo móvil desactiva el canvas WebGL y recarga una vez. Desmarca esta opción para restaurar el canvas en este navegador.",
         "Name": "Modo ligero móvil automático"
